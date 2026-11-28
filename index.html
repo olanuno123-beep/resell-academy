@@ -68,6 +68,8 @@ try{if(K)localStorage.setItem('k',K);else K=localStorage.getItem('k')}catch(e){}
 var META=10; // meta da semana desde 2 nov 2026 (antes era 7)
 var DEGRAUS=[10,15,20,25,30];
 function metaDe(d){return iso(d)<'2026-11-02'?7:META} // semanas antigas continuam a contar com a meta de 7
+var META_L=500; // meta semanal de lucro potencial (28/11)
+function potL(x,lm){if(FORA_PREV[x.r])return 0;var ent=/^(entregue|por enviar)$/i.test(x.e);if(ent){var vv=x.v>0?x.v:(x.pv||0);if(vv>0)return vv-x.c}if(x.v>0)return x.l;return precoEst(x,lm)-x.c}
 function alvo(wk){for(var i=0;i<DEGRAUS.length;i++)if(wk<DEGRAUS[i])return DEGRAUS[i];return Math.ceil((wk+1)/5)*5}
 // Preços de venda estimados por modelo (para a previsão). Modelos sem preço: custo + lucro médio do mês.
 var PRECOS={'iphone 11':97,'iphone xr':85,'macbook pro 2019':300,'iphone 11 pro':120,'mac mini':90,'iphone 12':117.5,'iphone 12 pro':80,'iphone 13':177.5,'iphone 14 pro':300,'iphone 14 pro max':300}; // 24/11: 13 (175-180), 14 Pro e 14 Pro Max (300)
@@ -135,8 +137,14 @@ function calc(D){
     else if(!/pe[çc]as/.test(e)&&/enviado|espera|levantar/.test(e))g.ch++;
     else{ if(/venda/.test(e))g.av++; else g.ca++; parados.push({x:x,dias:x.d?Math.round((hoje-parse(x.d))/864e5):null,venda:/venda/.test(e),pecas:/pe[çc]as/.test(e)}) }});
   parados.sort(function(a,b){return (b.dias||0)-(a.dias||0)});
+  var vsW=itens.filter(vendido),lmW=vsW.length?vsW.reduce(function(a,x){return a+x.l},0)/vsW.length:40,pw={};
+  itens.forEach(function(x){if(!x.d)return;var k=iso(seg(parse(x.d)));pw[k]=(pw[k]||0)+potL(x,lmW)});
+  function semL(mm){return Math.round(pw[iso(mm)]||0)}
+  var wkL=semL(m),ssL=0,wL=1;while(semL(add(m,-7*wL))>=META_L){ssL++;wL++}if(wkL>=META_L)ssL++;
+  var rowsL=[],best6L=0;for(var y=6;y>=1;y--){var m2=add(m,-7*y),q3=semL(m2);rowsL.push({m:m2,p:q3});if(q3>best6L)best6L=q3}
+  var nWk=itens.filter(function(x){return x.d&&x.d>=iso(m)&&x.d<=t}).length;
   var nivel=0; NIVEIS.forEach(function(n,i){if(c.lucro>=n.min)nivel=i});
-  return {hoje:hoje,wk:wk,ss:ss,rows:rows,best6:best6,bestAll:bestAll,metaAlguma:metaAlguma,c:c,p:p,dim:dim,pm:pmD,mesMil:mesMil,cem:cem,best:best,nv:nv,g:g,parados:parados,nivel:nivel,
+  return {hoje:hoje,wkL:wkL,ssL:ssL,rowsL:rowsL,best6L:best6L,nWk:nWk,wk:wk,ss:ss,rows:rows,best6:best6,bestAll:bestAll,metaAlguma:metaAlguma,c:c,p:p,dim:dim,pm:pmD,mesMil:mesMil,cem:cem,best:best,nv:nv,g:g,parados:parados,nivel:nivel,
     cap:nv.reduce(function(s,x){return s+x.c},0), prev:prevCalc(c,c.lucro)};
 }
 function prevCalc(c){
@@ -150,37 +158,37 @@ function prevCalc(c){
 
 function inicio(S){
   var N=NIVEIS[S.nivel], c=S.c, R1=120, C1=2*Math.PI*R1, R2=96, C2=2*Math.PI*R2;
-  var f1=S.p.lucro>0?Math.min(1,c.lucro/S.p.lucro):(c.lucro>0?1:0), f2=Math.min(1,S.wk/alvo(S.wk));
+  var f1=S.p.lucro>0?Math.min(1,c.lucro/S.p.lucro):(c.lucro>0?1:0), f2=Math.min(1,Math.max(0,S.wkL)/META_L);
   var pct=S.p.lucro>0?Math.round(c.lucro/S.p.lucro*100):null, pmn=MESES[S.pm.getMonth()];
-  var H=110, hmax=Math.max(S.best6,META,1), bars='', lbls='';
-  S.rows.forEach(function(r){var ok=r.p>=metaDe(r.m), top=r.p===S.best6&&ok;
-    bars+='<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%"><span style="font-size:12px;'+(ok?'font-weight:600;color:#FBBF24':'color:#9BA8A3')+'">'+r.p+'</span><div style="width:100%;height:'+Math.max(6,r.p/hmax*H)+'px;border-radius:8px;background:'+(ok?'linear-gradient(180deg,#FCD34D,#D97706)':'#26302D')+(top?';box-shadow:0 0 24px rgba(251,191,36,.35)':'')+'"></div></div>';
+  var H=110, hmax=Math.max(S.best6L,META_L,1), bars='', lbls='';
+  S.rowsL.forEach(function(r){var ok=r.p>=META_L, top=r.p===S.best6L&&ok;
+    bars+='<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%"><span style="font-size:12px;'+(ok?'font-weight:600;color:#FBBF24':'color:#9BA8A3')+'">'+r.p+'</span><div style="width:100%;height:'+Math.max(6,Math.max(0,r.p)/hmax*H)+'px;border-radius:8px;background:'+(ok?'linear-gradient(180deg,#FCD34D,#D97706)':'#26302D')+(top?';box-shadow:0 0 24px rgba(251,191,36,.35)':'')+'"></div></div>';
     lbls+='<span>'+pad(r.m.getDate())+'/'+pad(r.m.getMonth()+1)+'</span>'});
-  var metaY=META/hmax*H;
+  var metaY=META_L/hmax*H;
   return '<div class="glow" style="top:-140px;left:-60px;background:radial-gradient(closest-side,rgba(61,220,132,.22),rgba(61,220,132,0) 70%)"></div>'+
   '<div class="top"><div style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:12px;background:#3DDC84;display:flex;align-items:center;justify-content:center">'+ico(I.logo,'#06210F',22,2.2)+'</div>'+
     '<div style="display:flex;flex-direction:column"><span class="sora" style="font-weight:700;font-size:17px;letter-spacing:-.2px">Resell Academy</span><span style="font-size:12px" class="muted">'+SEM[S.hoje.getDay()]+', '+S.hoje.getDate()+' de '+MESES[S.hoje.getMonth()]+'</span></div></div>'+
     '<div style="display:flex;align-items:center;gap:10px">'+sino()+'<a href="#nivel" class="chip" style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#FBBF24">'+ico(I.star,'#FBBF24',14,2.2)+N.n+' · Nív. '+S.nivel+'</a></div></div>'+
   '<div style="border-radius:28px;padding:22px 18px 20px;background:linear-gradient(180deg,#111816 0%,#0C1110 100%);border:1px solid #1E2826;display:flex;flex-direction:column;align-items:center;gap:14px">'+
-    '<div style="position:relative;width:280px;height:280px"><svg role="img" aria-label="Lucro do mês e compras da semana" width="280" height="280" viewBox="0 0 280 280"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CF0B0"></stop><stop offset="1" stop-color="#22C55E"></stop></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"></stop><stop offset="1" stop-color="#F59E0B"></stop></linearGradient></defs>'+
+    '<div style="position:relative;width:280px;height:280px"><svg role="img" aria-label="Lucro do mês e lucro potencial da semana" width="280" height="280" viewBox="0 0 280 280"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CF0B0"></stop><stop offset="1" stop-color="#22C55E"></stop></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"></stop><stop offset="1" stop-color="#F59E0B"></stop></linearGradient></defs>'+
       '<circle cx="140" cy="140" r="'+R1+'" fill="none" stroke="#1A2321" stroke-width="16"></circle>'+(f1>0?'<circle cx="140" cy="140" r="'+R1+'" fill="none" stroke="url(#gL)" stroke-width="16" stroke-linecap="round" stroke-dasharray="'+(C1*f1)+' '+C1+'" transform="rotate(-90 140 140)"></circle>':'')+
       '<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="#1A2321" stroke-width="12"></circle>'+(f2>0?'<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="url(#gC)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C2*f2)+' '+C2+'" transform="rotate(-90 140 140)"></circle>':'')+'</svg>'+
       '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="lbl">LUCRO '+MESES[S.hoje.getMonth()].toUpperCase()+'</span>'+
       '<span class="sora" style="font-weight:800;font-size:54px;letter-spacing:-2px;color:#F4FFF8">'+eur(c.lucro,0).replace(/\s€$/,'')+'<span style="font-size:30px;color:#3DDC84"> €</span></span>'+
       '<span style="font-size:13px" class="muted">'+(pct!==null?pct+'% de '+pmn:'primeiro mês')+'</span></div></div>'+
     '<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#3DDC84"></span><span style="font-size:13px;color:#C9D3CF">Lucro vs '+pmn.slice(0,3)+'.</span></div>'+
-    '<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#FBBF24"></span><span style="font-size:13px;color:#C9D3CF">Compras '+S.wk+'/'+alvo(S.wk)+'</span></div></div>'+(S.wk>=META?'<span style="font-size:13px;font-weight:600;color:#FBBF24;text-align:center">Meta de '+META+' cumprida · próximo desafio: '+alvo(S.wk)+' compras</span>':'<span style="font-size:13px;color:#9BA8A3;text-align:center">Faltam '+(META-S.wk)+' para a meta de '+META+'</span>')+'</div>'+
+    '<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#FBBF24"></span><span style="font-size:13px;color:#C9D3CF">Semana '+S.wkL+'/'+META_L+' €</span></div></div>'+(S.wkL>=META_L?'<span style="font-size:13px;font-weight:600;color:#FBBF24;text-align:center">Meta de '+META_L+' € cumprida esta semana · '+S.nWk+' compras</span>':'<span style="font-size:13px;color:#9BA8A3;text-align:center">Faltam '+(META_L-S.wkL)+' € de lucro potencial para a meta de '+META_L+' € · '+S.nWk+' compras</span>')+'</div>'+
   chBanner()+mesesAbertos(S)+
   '<div style="border-radius:22px;padding:16px 18px;background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.3);display:flex;align-items:center;gap:14px">'+
     '<div style="width:44px;height:44px;border-radius:14px;background:rgba(61,220,132,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0">'+ico(I.up,'#3DDC84',22)+'</div>'+
     '<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;letter-spacing:1px;color:#7CF0B0">PREVISÃO</span><span style="font-size:15px;line-height:1.35">Se venderes tudo o que compraste em '+MESES[S.hoje.getMonth()]+', o mês fecha com <b class="sora" style="color:#3DDC84;white-space:nowrap">~'+eur(S.prev.total,0)+'</b> de lucro</span><span style="font-size:12px;color:#9BA8A3;line-height:1.4">'+eur(S.prev.feito,0)+' já feito · '+eur(S.prev.receber,0)+' a receber · '+eur(S.prev.stock,0)+' em '+S.prev.nS+' por vender'+(S.prev.est?' ('+S.prev.est+' sem preço definido)':'')+'</span></div></div>'+
   '<div class="g2"><div style="border-radius:22px;padding:16px;background:linear-gradient(160deg,#2A1A0C 0%,#141110 70%);border:1px solid #3A2614;display:flex;flex-direction:column;gap:10px">'+ico(I.fire,'#FB923C',30)+
-      '<span class="sora" style="font-weight:800;font-size:32px;letter-spacing:-1px">'+S.ss+'</span><span style="font-size:13px;color:#C9B8A8">'+(S.ss===1?'semana na meta':'semanas seguidas na meta')+'</span></div>'+
+      '<span class="sora" style="font-weight:800;font-size:32px;letter-spacing:-1px">'+S.ssL+'</span><span style="font-size:13px;color:#C9B8A8">'+(S.ssL===1?'semana na meta':'semanas seguidas na meta')+'</span></div>'+
     '<div class="card" style="border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px">'+ico(I.arrow,'#60A5FA',30)+
       '<span class="sora" style="font-weight:800;font-size:32px;letter-spacing:-1px">'+(c.a.length?Math.round(c.v.length/c.a.length*100):0)+'<span style="font-size:18px" class="muted">%</span></span><span style="font-size:13px" class="muted">rotação: '+c.v.length+' vendidos de '+c.a.length+'</span></div></div>'+
-  '<div class="card" style="display:flex;flex-direction:column;gap:16px"><div class="hdr"><span class="h2">Últimas semanas</span><span style="font-size:12px" class="muted">recorde <b style="color:#FBBF24">'+S.best6+'</b></span></div>'+
+  '<div class="card" style="display:flex;flex-direction:column;gap:16px"><div class="hdr"><span class="h2">Últimas semanas</span><span style="font-size:12px" class="muted">lucro potencial · recorde <b style="color:#FBBF24">'+S.best6L+' €</b></span></div>'+
     '<div style="position:relative;height:'+(H+24)+'px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end">'+
-      '<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:'+metaY+'px;border-top:1.5px dashed rgba(251,191,36,.55)"></div><span aria-hidden="true" style="position:absolute;left:0;bottom:'+(metaY-7)+'px;font-size:10px;font-weight:600;color:#FBBF24;background:#111615;padding:0 4px 0 0">meta '+META+'</span>'+bars+'</div>'+
+      '<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:'+metaY+'px;border-top:1.5px dashed rgba(251,191,36,.55)"></div><span aria-hidden="true" style="position:absolute;left:0;bottom:'+(metaY-7)+'px;font-size:10px;font-weight:600;color:#FBBF24;background:#111615;padding:0 4px 0 0">meta '+META_L+' €</span>'+bars+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:11px;color:#7E8B86;margin-top:-6px">'+lbls+'</div></div>'+
   '<div class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px">'+
     '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Faturação</span><span class="sora" style="font-weight:700;font-size:20px">'+eur(c.fat)+'</span></div>'+
