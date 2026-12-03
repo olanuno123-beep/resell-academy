@@ -144,7 +144,7 @@ function calc(D){
   var abI=itens.filter(function(x){return abM.indexOf(x.m)>=0}),abV=abI.filter(function(x){return x.v>0&&!/^reembolsado$/i.test(x.e)});
   var ab={ms:abM,fat:abV.reduce(function(a,x){return a+x.v},0),lucro:abV.reduce(function(a,x){return a+x.l},0),nv:abV.length,inv:abI.reduce(function(a,x){return a+x.c},0),best:abV.slice().sort(function(a,b){return b.l-a.l})[0]};
   // 03/12: investido = só o stock (a caminho, em casa, à venda); o que já foi vendido/enviado não conta
-  var stk=itens.filter(function(x){return !(x.v>0)&&!/^(entregue|por enviar|reembolsado|cancelado|vendido|pessoal)$/i.test(x.e)});ab.stk=stk.reduce(function(a,x){return a+x.c},0);ab.nStk=stk.length;
+  var stk=itens.filter(function(x){return !(x.v>0)&&!/^(entregue|por enviar|reembolsado|cancelado|vendido|pessoal)$/i.test(x.e)});ab.stk=stk.reduce(function(a,x){return a+x.c},0);ab.nStk=stk.length;ab.prev=abI.reduce(function(a,x){return a+potL(x,lmW)},0);
   var nivel=0; NIVEIS.forEach(function(n,i){if(c.lucro>=n.min)nivel=i});
   return {hoje:hoje,rowsL:rowsL,best6L:best6L,ab:ab,wk:wk,ss:ss,rows:rows,best6:best6,bestAll:bestAll,metaAlguma:metaAlguma,c:c,p:p,dim:dim,pm:pmD,mesMil:mesMil,cem:cem,best:best,nv:nv,g:g,parados:parados,nivel:nivel,
     cap:nv.reduce(function(s,x){return s+x.c},0), prev:prevCalc(c,c.lucro)};
@@ -191,10 +191,11 @@ function inicio(S){
     '<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:11px;color:#7E8B86;margin-top:-6px">'+lbls+'</div></div>'+
   '<div class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px">'+
     '<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><span class="h2">Meses em aberto</span><span style="font-size:12px" class="muted">'+S.ab.ms.map(function(k){return MESES[+k.slice(5)-1].slice(0,3)}).join(' · ')+'</span></div>'+
-    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Faturação</span><span class="sora" style="font-weight:700;font-size:20px">'+eur(S.ab.fat)+'</span></div>'+
+    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Faturação</span><span class="sora" style="font-weight:700;font-size:20px">'+eur(S.ab.fat)+'</span><span style="font-size:11px;color:#7E8B86">'+S.ab.nv+" vendas concluídas"+'</span></div>'+
+    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Lucro previsto</span><span class="sora" style="font-weight:700;font-size:20px;color:#3DDC84">'+'~'+eur(S.ab.prev,0)+'</span><span style="font-size:11px;color:#7E8B86">'+eur(S.ab.lucro,0)+' já feito'+'</span></div>'+
+    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Investido em stock</span><span class="sora" style="font-weight:700;font-size:20px">'+eur(S.ab.stk)+'</span><span style="font-size:11px;color:#7E8B86">'+S.ab.nStk+' iPhones a caminho ou em casa'+'</span></div>'+
     '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Lucro médio/venda</span><span class="sora" style="font-weight:700;font-size:20px">'+(S.ab.nv?eur(S.ab.lucro/S.ab.nv):'—')+'</span></div>'+
-    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Investido em stock</span><span class="sora" style="font-weight:700;font-size:20px">'+eur(S.ab.stk)+'</span><span style="font-size:11px;color:#7E8B86">'+S.ab.nStk+' iPhones a caminho ou em casa</span></div>'+
-    '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px" class="muted">Melhor venda</span><span class="sora" style="font-weight:700;font-size:20px;color:#3DDC84">'+(S.ab.best?'+'+eur(S.ab.best.l):'—')+'</span>'+(S.ab.best?'<span style="font-size:11px;color:#7E8B86">'+esc(S.ab.best.p)+'</span>':'')+'</div></div>'+
+    '</div>'+
   '<div class="g2"><a href="#stock" class="btn" style="background:#3DDC84;color:#06210F">Ver stock '+ico(I.arrow,'#06210F',18,2.4)+'</a><a href="#semana" class="btn" style="background:#111615;border:1px solid #1E2826;color:#EEF2F0">Resumo da semana</a></div>';
 }
 
