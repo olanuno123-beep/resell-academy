@@ -158,8 +158,8 @@ function prevCalc(c){
 
 function inicio(S){
   var N=NIVEIS[S.nivel], c=S.c, R1=120, C1=2*Math.PI*R1, R2=96, C2=2*Math.PI*R2;
-  var f1=S.p.lucro>0?Math.min(1,c.lucro/S.p.lucro):(c.lucro>0?1:0), f2=Math.min(1,S.wk/alvo(S.wk));
-  var pct=S.p.lucro>0?Math.round(c.lucro/S.p.lucro*100):null, pmn=MESES[S.pm.getMonth()];
+  var PV=Math.round(S.prev.total), f1=S.p.lucro>0?Math.min(1,Math.max(0,PV)/S.p.lucro):(PV>0?1:0), f2=Math.min(1,S.wk/alvo(S.wk));
+  var pct=S.p.lucro>0?Math.round(PV/S.p.lucro*100):null, pmn=MESES[S.pm.getMonth()];
   var H=110, hmax=Math.max(S.best6L,META_L,1), bars='', lbls='';
   S.rowsL.forEach(function(r){var ok=r.p>=META_L, top=r.p===S.best6L&&ok;
     bars+='<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%"><span style="font-size:12px;'+(ok?'font-weight:600;color:#FBBF24':'color:#9BA8A3')+'">'+r.p+'</span><div style="width:100%;height:'+Math.max(6,Math.max(0,r.p)/hmax*H)+'px;border-radius:8px;background:'+(ok?'linear-gradient(180deg,#FCD34D,#D97706)':'#26302D')+(top?';box-shadow:0 0 24px rgba(251,191,36,.35)':'')+'"></div></div>';
@@ -173,15 +173,12 @@ function inicio(S){
     '<div style="position:relative;width:280px;height:280px"><svg role="img" aria-label="Lucro do mês e compras da semana" width="280" height="280" viewBox="0 0 280 280"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CF0B0"></stop><stop offset="1" stop-color="#22C55E"></stop></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE68A"></stop><stop offset="1" stop-color="#F59E0B"></stop></linearGradient></defs>'+
       '<circle cx="140" cy="140" r="'+R1+'" fill="none" stroke="#1A2321" stroke-width="16"></circle>'+(f1>0?'<circle cx="140" cy="140" r="'+R1+'" fill="none" stroke="url(#gL)" stroke-width="16" stroke-linecap="round" stroke-dasharray="'+(C1*f1)+' '+C1+'" transform="rotate(-90 140 140)"></circle>':'')+
       '<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="#1A2321" stroke-width="12"></circle>'+(f2>0?'<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="url(#gC)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C2*f2)+' '+C2+'" transform="rotate(-90 140 140)"></circle>':'')+'</svg>'+
-      '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="lbl">LUCRO '+MESES[S.hoje.getMonth()].toUpperCase()+'</span>'+
-      '<span class="sora" style="font-weight:800;font-size:54px;letter-spacing:-2px;color:#F4FFF8">'+eur(c.lucro,0).replace(/\s€$/,'')+'<span style="font-size:30px;color:#3DDC84"> €</span></span>'+
-      '<span style="font-size:13px" class="muted">'+(pct!==null?pct+'% de '+pmn:'primeiro mês')+'</span></div></div>'+
-    '<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#3DDC84"></span><span style="font-size:13px;color:#C9D3CF">Lucro vs '+pmn.slice(0,3)+'.</span></div>'+
+      '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="lbl">PREVISÃO '+MESES[S.hoje.getMonth()].toUpperCase()+'</span>'+
+      '<span class="sora" style="font-weight:800;font-size:54px;letter-spacing:-2px;color:#F4FFF8">'+eur(PV,0).replace(/\s€$/,'')+'<span style="font-size:30px;color:#3DDC84"> €</span></span>'+
+      '<span style="font-size:13px" class="muted">'+eur(S.prev.feito,0)+' já feito · '+(pct!==null?pct+'% de '+pmn:'primeiro mês')+'</span></div></div>'+
+    '<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#3DDC84"></span><span style="font-size:13px;color:#C9D3CF">Previsão vs '+pmn.slice(0,3)+'.</span></div>'+
     '<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#FBBF24"></span><span style="font-size:13px;color:#C9D3CF">Compras '+S.wk+'/'+alvo(S.wk)+'</span></div></div>'+(S.wk>=META?'<span style="font-size:13px;font-weight:600;color:#FBBF24;text-align:center">Meta de '+META+' cumprida · próximo desafio: '+alvo(S.wk)+' compras</span>':'<span style="font-size:13px;color:#9BA8A3;text-align:center">Faltam '+(META-S.wk)+' para a meta de '+META+'</span>')+'</div>'+
   chBanner()+mesesAbertos(S)+
-  '<div style="border-radius:22px;padding:16px 18px;background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.3);display:flex;align-items:center;gap:14px">'+
-    '<div style="width:44px;height:44px;border-radius:14px;background:rgba(61,220,132,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0">'+ico(I.up,'#3DDC84',22)+'</div>'+
-    '<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;font-weight:600;letter-spacing:1px;color:#7CF0B0">PREVISÃO</span><span style="font-size:15px;line-height:1.35">Se venderes tudo o que compraste em '+MESES[S.hoje.getMonth()]+', o mês fecha com <b class="sora" style="color:#3DDC84;white-space:nowrap">~'+eur(S.prev.total,0)+'</b> de lucro</span><span style="font-size:12px;color:#9BA8A3;line-height:1.4">'+eur(S.prev.feito,0)+' já feito · '+eur(S.prev.receber,0)+' a receber · '+eur(S.prev.stock,0)+' em '+S.prev.nS+' por vender'+(S.prev.est?' ('+S.prev.est+' sem preço definido)':'')+'</span></div></div>'+
   '<div class="g2"><div style="border-radius:22px;padding:16px;background:linear-gradient(160deg,#2A1A0C 0%,#141110 70%);border:1px solid #3A2614;display:flex;flex-direction:column;gap:10px">'+ico(I.fire,'#FB923C',30)+
       '<span class="sora" style="font-weight:800;font-size:32px;letter-spacing:-1px">'+S.ss+'</span><span style="font-size:13px;color:#C9B8A8">'+(S.ss===1?'semana na meta':'semanas seguidas na meta')+'</span></div>'+
     '<div class="card" style="border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px">'+ico(I.arrow,'#60A5FA',30)+
