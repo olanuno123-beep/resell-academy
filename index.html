@@ -145,7 +145,8 @@ function calc(D){
   var ab={ms:abM,fat:abV.reduce(function(a,x){return a+x.v},0),lucro:abV.reduce(function(a,x){return a+x.l},0),nv:abV.length,inv:abI.reduce(function(a,x){return a+x.c},0),best:abV.slice().sort(function(a,b){return b.l-a.l})[0]};
   // 03/12: investido = só o stock (a caminho, em casa, à venda); o que já foi vendido/enviado não conta
   var stk=itens.filter(function(x){return !(x.v>0)&&!/^(entregue|por enviar|reembolsado|cancelado|vendido|pessoal)$/i.test(x.e)});ab.stk=stk.reduce(function(a,x){return a+x.c},0);ab.nStk=stk.length;ab.prev=abM.reduce(function(a,k){try{return a+(mesDados(k).prev||0)}catch(e){return a}},0); // igual à soma das previsões finais de cada mês
-  var nivel=0; NIVEIS.forEach(function(n,i){if(c.lucro>=n.min)nivel=i});
+  var prevT=prevCalc(c).total; // 08/12: o nível conta o lucro potencial do mês (feito + previsto)
+  var nivel=0; NIVEIS.forEach(function(n,i){if(prevT>=n.min)nivel=i});
   return {hoje:hoje,rowsL:rowsL,best6L:best6L,ab:ab,wk:wk,ss:ss,rows:rows,best6:best6,bestAll:bestAll,metaAlguma:metaAlguma,c:c,p:p,dim:dim,pm:pmD,mesMil:mesMil,cem:cem,best:best,nv:nv,g:g,parados:parados,nivel:nivel,
     cap:nv.reduce(function(s,x){return s+x.c},0), prev:prevCalc(c,c.lucro)};
 }
@@ -253,7 +254,7 @@ function stock(S){
 }
 
 function nivel(S){
-  var i=S.nivel, N=NIVEIS[i], nx=NIVEIS[i+1], L=S.c.lucro;
+  var i=S.nivel, N=NIVEIS[i], nx=NIVEIS[i+1], L=Math.round(S.prev.total);
   var pr=nx?Math.max(0,Math.min(100,(L-N.min)/(nx.min-N.min)*100)):100;
   var tiers='';
   NIVEIS.slice(1).forEach(function(n,k){var j=k+1, cur=j===i, lock=j>i;
@@ -283,10 +284,10 @@ function nivel(S){
     '<div style="width:128px;height:128px;border-radius:40px;background:'+N.g+';display:flex;align-items:center;justify-content:center;box-shadow:0 0 60px '+N.glow+'">'+ico(I.star,'#0F172A',64,1.8)+'</div>'+
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><span class="lbl" style="letter-spacing:1.4px">NÍVEL '+i+'</span><span class="sora" style="font-weight:800;font-size:36px;letter-spacing:-1px">'+N.n+'</span></div>'+
     '<div style="width:100%;display:flex;flex-direction:column;gap:8px"><div style="height:10px;border-radius:99px;background:#1A2321"><div style="width:'+pr+'%;height:10px;border-radius:99px;background:linear-gradient(90deg,'+N.c+','+(nx?nx.c:N.c)+')"></div></div>'+
-    '<div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>'+eur(L,0)+' em '+mes+'</span><span>'+(nx?nx.n+' aos '+eur(nx.min,0):'Nível máximo')+'</span></div></div>'+
-    '<span style="font-size:14px;color:#FBBF24;font-weight:600;text-align:center">'+(nx?'Faltam '+eur(nx.min-L,0)+' de lucro para '+nx.n:'És uma lenda este mês')+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>'+eur(L,0)+' previstos em '+mes+'</span><span>'+(nx?nx.n+' aos '+eur(nx.min,0):'Nível máximo')+'</span></div></div>'+
+    '<span style="font-size:14px;color:#FBBF24;font-weight:600;text-align:center">'+(nx?'Faltam '+eur(nx.min-L,0)+' de lucro potencial para '+nx.n:'És uma lenda este mês')+'</span></div>'+
   '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+tiers+'</div>'+
-  '<p style="font-size:11px;color:#5E6B66;text-align:center;margin-top:-4px">O nível é o lucro do mês e recomeça todos os meses.</p>'+
+  '<p style="font-size:11px;color:#5E6B66;text-align:center;margin-top:-4px">O nível é o lucro potencial do mês (feito + previsto) e recomeça todos os meses.</p>'+
   (rowsF?'<div class="hdr" style="margin-top:4px"><span class="h2">Meses</span><span style="font-size:12px" class="muted">lucro feito desde outubro</span></div><div style="display:flex;flex-direction:column;gap:8px">'+rowsF+'</div>':'')+
   '<div class="hdr" style="margin-top:4px"><span class="h2">Conquistas</span><span style="font-size:12px" class="muted">'+nOn+' de '+A.length+'</span></div>'+
   '<div class="g2">'+cards+'</div>';
