@@ -272,6 +272,10 @@ function nivel(S){
   A.forEach(function(a,k){var last=k===A.length-1;
     cards+='<div style="border-radius:20px;padding:16px;'+(a.on?'background:linear-gradient(160deg,'+a.bg+' 0%,#121312 75%);border:1px solid '+a.bd:'background:#0E1312;border:1px dashed #2A3532')+';display:flex;'+(last?'gap:14px;align-items:center;grid-column:1/-1':'flex-direction:column;gap:8px')+'">'+
       ico(a.on?a.i:I.lock,a.on?a.c:'#5E6B66',28)+'<div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600;font-size:14px'+(a.on?'':';color:#9BA8A3')+'">'+a.t+'</span><span style="font-size:12px;color:'+(a.on?a.tc:'#7E8B86')+'">'+(a.on?a.d:a.dl)+'</span></div></div>'});
+  var atK=S.hoje.getFullYear()+'-'+pad(S.hoje.getMonth()+1),msF={};(DATA.itens||[]).forEach(function(x){if(x.m&&x.m>='2026-10'&&x.m<atK)msF[x.m]=1});
+  var mesF=Object.keys(msF).sort().map(mesDados),rowsF='';
+  mesF.forEach(function(o){var nv=0;NIVEIS.forEach(function(n,q){if(o.lf>=n.min)nv=q});var NN=NIVEIS[nv];
+    rowsF+='<a href="#mes/'+o.m+'" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#111615;border:1px solid '+(o.aberto?'#1E2826':'rgba(61,220,132,.3)')+'"><span style="width:30px;height:30px;border-radius:10px;flex-shrink:0;background:'+NN.g+'"></span><div style="display:flex;flex-direction:column;flex:1;min-width:0"><span style="font-weight:700;font-size:15px">'+o.nome+'</span><span style="font-size:12px;color:'+(o.aberto?'#FBBF24':'#7CF0B0')+'">'+(o.aberto?'● em aberto · '+(o.A.length+o.P.length)+' por fechar':'✓ fechado · '+NN.n)+'</span></div><div style="display:flex;flex-direction:column;align-items:flex-end"><span class="sora" style="font-weight:800;font-size:18px;color:'+(o.aberto?'#C9D3CF':'#3DDC84')+'">'+eur(o.lf,0)+'</span><span style="font-size:11px;color:#7E8B86">'+(o.aberto?'feito até agora':'lucro feito')+'</span></div></a>'});
   return '<div class="glow" style="top:-120px;left:-45px;width:480px;height:480px;background:radial-gradient(closest-side,'+N.glow+',rgba(0,0,0,0) 70%)"></div>'+
   '<div class="top"><a href="#" class="back" aria-label="Voltar ao início">'+ico(I.back,'#EEF2F0',20,2.2)+'</a><span class="sora" style="font-weight:700;font-size:18px">O teu nível</span><span style="width:44px"></span></div>'+
   dinCard(S)+
@@ -283,6 +287,7 @@ function nivel(S){
     '<span style="font-size:14px;color:#FBBF24;font-weight:600;text-align:center">'+(nx?'Faltam '+eur(nx.min-L,0)+' de lucro para '+nx.n:'És uma lenda este mês')+'</span></div>'+
   '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+tiers+'</div>'+
   '<p style="font-size:11px;color:#5E6B66;text-align:center;margin-top:-4px">O nível é o lucro do mês e recomeça todos os meses.</p>'+
+  (rowsF?'<div class="hdr" style="margin-top:4px"><span class="h2">Meses</span><span style="font-size:12px" class="muted">lucro feito desde outubro</span></div><div style="display:flex;flex-direction:column;gap:8px">'+rowsF+'</div>':'')+
   '<div class="hdr" style="margin-top:4px"><span class="h2">Conquistas</span><span style="font-size:12px" class="muted">'+nOn+' de '+A.length+'</span></div>'+
   '<div class="g2">'+cards+'</div>';
 }
