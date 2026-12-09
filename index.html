@@ -135,7 +135,7 @@ function calc(D){
   nv.forEach(function(x){var e=x.e.toLowerCase();
     if(/^(entregue|por enviar)$/.test(e)){g.en++;var vv=(x.v>0?x.v:(x.pv||0));g.rec+=vv;if(vv>0)g.luc+=vv-x.c}
     else if(!/pe[çc]as/.test(e)&&/enviado|espera|levantar/.test(e))g.ch++;
-    else{ if(/venda/.test(e))g.av++; else g.ca++; parados.push({x:x,dias:x.d?Math.round((hoje-parse(x.d))/864e5):null,venda:/venda/.test(e),pecas:/pe[çc]as/.test(e)}) }});
+    else{ if(/venda/.test(e))g.av++; else g.ca++; parados.push({x:x,dias:(x.rc||x.d)?Math.round((hoje-parse(x.rc||x.d))/864e5):null,venda:/venda/.test(e),pecas:/pe[çc]as/.test(e)}) }});
   parados.sort(function(a,b){return (b.dias||0)-(a.dias||0)});
   var vsW=itens.filter(vendido),lmW=vsW.length?vsW.reduce(function(a,x){return a+x.l},0)/vsW.length:40,pw={};
   itens.forEach(function(x){if(!x.d)return;var k=iso(seg(parse(x.d)));pw[k]=(pw[k]||0)+potL(x,lmW)});
@@ -500,10 +500,10 @@ function artigo(S,ref){
   if(!x)return top+'<div class="card">Não encontrei este artigo.</div>';
   var editavel=EST.some(function(s){return s[0]===x.e});
   if(UI.e===null||ART!==ref){UI.e=x.e;ART=ref;UI.apc=null;UI.apv=null}
-  var vend=x.v>0||/^(entregue|por enviar)$/i.test(x.e), dias=x.d?Math.round((S.hoje-parse(x.d))/864e5):null, ce=corEstado(x.e);
+  var vend=x.v>0||/^(entregue|por enviar)$/i.test(x.e), dias=(x.rc||x.d)?Math.round((S.hoje-parse(x.rc||x.d))/864e5):null, ce=corEstado(x.e);
   var precoV=LP[ref]!=null?LP[ref]:(x.v>0?x.v:(x.pv||temPreco(x)||''));
   var pago=x.c-(x.pc||0);
-  var aging=(!vend&&dias!==null)?'<div style="display:flex;flex-direction:column;gap:8px"><div class="hdr"><span style="font-size:14px;font-weight:600">'+dias+' dias desde a compra</span><span style="font-size:12px;font-weight:600;color:'+(dias>21?'#F87171':dias>=14?'#FB923C':'#3DDC84')+'">'+(dias>21?'rever já':dias>=14?'atenção':'tudo bem')+'</span></div>'+
+  var aging=(!vend&&dias!==null)?'<div style="display:flex;flex-direction:column;gap:8px"><div class="hdr"><span style="font-size:14px;font-weight:600">'+dias+(x.rc?' dias desde que chegou':' dias desde a compra')+'</span><span style="font-size:12px;font-weight:600;color:'+(dias>21?'#F87171':dias>=14?'#FB923C':'#3DDC84')+'">'+(dias>21?'rever já':dias>=14?'atenção':'tudo bem')+'</span></div>'+
     '<div role="img" aria-label="'+dias+' dias" style="position:relative;display:flex;gap:3px;height:8px"><div style="flex:14;border-radius:99px;background:rgba(61,220,132,.35)"></div><div style="flex:7;border-radius:99px;background:rgba(251,146,60,.45)"></div><div style="flex:9;border-radius:99px;background:rgba(248,113,113,.45)"></div><div style="position:absolute;left:'+Math.min(100,dias/30*100)+'%;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#F4FFF8"></div></div>'+
     '<div aria-hidden="true" style="display:flex;font-size:11px;color:#7E8B86"><span style="flex:14">0</span><span style="flex:7">14</span><span style="flex:9;display:flex;justify-content:space-between"><span>21</span><span>30+ dias</span></span></div></div>':'';
   var estHtml='';
