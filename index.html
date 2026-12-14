@@ -69,14 +69,14 @@ var META=10; // meta da semana desde 2 nov 2026 (antes era 7)
 var DEGRAUS=[10,15,20,25,30];
 function metaDe(d){return iso(d)<'2026-11-02'?7:META} // semanas antigas continuam a contar com a meta de 7
 var META_L=500; // 03/12: meta semanal de lucro (lucro potencial por semana de compra)
-function potL(x,lm){if(FORA_PREV[x.r])return 0;if(/^reembolsado$/i.test(x.e))return x.l;var ent=/^(entregue|por enviar)$/i.test(x.e);if(ent){var vv=x.v>0?x.v:(x.pv||0);if(vv>0)return vv-x.c}if(x.v>0)return x.l;return precoEst(x,lm)-x.c}
+function potL(x,lm){if(FORA_PREV[x.r])return 0;if(/^reembolsado$/i.test(x.e))return x.l;var ent=/^(entregue|por enviar)$/i.test(x.e);if(ent){var vv=vVal(x);if(vv>0)return vv-x.c}if(x.v>0)return x.l;return precoEst(x,lm)-x.c}
 function alvo(wk){for(var i=0;i<DEGRAUS.length;i++)if(wk<DEGRAUS[i])return DEGRAUS[i];return Math.ceil((wk+1)/5)*5}
 // Preços de venda estimados por modelo (para a previsão). Modelos sem preço: custo + lucro médio do mês.
 var PRECOS={'iphone 11':97,'iphone xr':85,'macbook pro 2019':300,'iphone 11 pro':120,'mac mini':90,'iphone 12':117.5,'iphone 12 pro':80,'iphone 13':177.5,'iphone 14 pro':300,'iphone 14 pro max':300}; // 24/11: 13 (175-180), 14 Pro e 14 Pro Max (300)
 var PRECO_REF={'REF 825':100,'REF 843':200,'REF 848':200,'REF 882':210,'REF 926':225,'REF 955':150,'REF 964':255,'REF 967':320,'REF 977':300,'REF 978':300,'REF 989':250}; // 24/11: 926 traseira partida, 220-230
 // 12/11: fora do lucro potencial (provavelmente não chega: Vinted Go + vendedor sem avaliações)
-var FORA_PREV={'REF 882':1,'REF 827':1,'REF 848':1}; // 13/11: 827 e 848 provavelmente vão ser reembolsados
-function temPreco(x){var k=String(x.p).toLowerCase().replace(/\s+/g,' ').trim();if(typeof LP!=='undefined'&&LP[x.r]!=null)return LP[x.r];return PRECO_REF[x.r]!=null?PRECO_REF[x.r]:(PRECOS[k]!=null?PRECOS[k]:null)}
+var FORA_PREV={'REF 882':1,'REF 827':1,'REF 848':1};var SEM_ATRASO={'REF 882':1,'REF 827':1,'REF 848':1,'REF 889':1};function vVal(x){var b=x.v>0?x.v:(x.pv||0);return b>0?b+(+x.ex||0):0}function atrasada(o){if(o.x.e!=='Enviado'||SEM_ATRASO[o.x.r])return false;var dd=diasDesde(o.m.compraEm||o.x.d);return dd!==null&&dd>=12} // 13/11: 827 e 848 provavelmente vão ser reembolsados
+function temPreco(x){var k=String(x.p).toLowerCase().replace(/\s+/g,' ').trim();if(x.pp>0)return x.pp;if(typeof LP!=='undefined'&&LP[x.r]!=null)return LP[x.r];return PRECO_REF[x.r]!=null?PRECO_REF[x.r]:(PRECOS[k]!=null?PRECOS[k]:null)}
 function precoEst(x,lm){var p=temPreco(x);return p!=null?p:x.c+lm}
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -133,7 +133,7 @@ function calc(D){
   var best=c.v.slice().sort(function(a,b){return b.l-a.l})[0];
   var nv=itens.filter(function(x){return !(x.v>0)||/^(entregue|por enviar)$/i.test(x.e)}), g={ch:0,ca:0,av:0,en:0,rec:0,luc:0}, parados=[];
   nv.forEach(function(x){var e=x.e.toLowerCase();
-    if(/^(entregue|por enviar)$/.test(e)){g.en++;var vv=(x.v>0?x.v:(x.pv||0));g.rec+=vv;if(vv>0)g.luc+=vv-x.c}
+    if(/^(entregue|por enviar)$/.test(e)){g.en++;var vv=vVal(x);g.rec+=(x.v>0?x.v:(x.pv||0));if(vv>0)g.luc+=vv-x.c}
     else if(!/pe[çc]as/.test(e)&&/enviado|espera|levantar/.test(e))g.ch++;
     else{ if(/venda/.test(e))g.av++; else g.ca++; parados.push({x:x,dias:(x.rc||x.d)?Math.round((hoje-parse(x.rc||x.d))/864e5):null,venda:/venda/.test(e),pecas:/pe[çc]as/.test(e)}) }});
   parados.sort(function(a,b){return (b.dias||0)-(a.dias||0)});
@@ -153,7 +153,7 @@ function calc(D){
 function prevCalc(c){
   var lm=c.v.length?c.lucro/c.v.length:40, feito=0, receber=0, stockL=0, nS=0, est=0;
   c.a.forEach(function(x){ if(FORA_PREV[x.r])return; var ent=/^(entregue|por enviar)$/i.test(x.e);
-    if(ent){var vv=x.v>0?x.v:(x.pv||0); if(vv>0){receber+=vv-x.c;return}}
+    if(ent){var vv=vVal(x); if(vv>0){receber+=vv-x.c;return}}
     if(x.v>0){feito+=x.l;return}
     if(temPreco(x)==null) est++; stockL+=precoEst(x,lm)-x.c; nS++ });
   return {total:feito+receber+stockL, feito:feito, receber:receber, stock:stockL, nS:nS, est:est};
@@ -315,7 +315,7 @@ function soma(a,f){return a.reduce(function(s,x){return s+f(x)},0)}
 function chave(p){return String(p).trim().toLowerCase().replace(/\s+/g,' ')}
 function curto(n){return String(n).trim().replace(/^iphone\s*/i,'').replace(/\s*\((.+)\)/,' → $1').replace(/\bpro\b/g,'Pro').replace(/\bmax\b/g,'Max')}
 function vendido(x){return x.v>0&&!/^(entregue|por enviar|reembolsado)$/i.test(x.e)}
-function lucroPrev(x,lm){if(FORA_PREV[x.r])return 0;var ent=/^(entregue|por enviar)$/i.test(x.e),vv=x.v>0?x.v:(x.pv||0);
+function lucroPrev(x,lm){if(FORA_PREV[x.r])return 0;var ent=/^(entregue|por enviar)$/i.test(x.e),vv=vVal(x);
   if(x.v>0&&!ent)return x.l; if(vv>0)return vv-x.c; return precoEst(x,lm)-x.c}
 function lmGeral(){var v=(DATA.itens||[]).filter(vendido);return v.length?soma(v,function(x){return x.l})/v.length:40}
 
@@ -499,9 +499,9 @@ function artigo(S,ref){
   var top='<div class="top"><a href="#stock" class="back" aria-label="Voltar ao stock">'+ico(I.back,'#EEF2F0',20,2.2)+'</a><span class="sora" style="font-weight:700;font-size:18px">'+esc(ref)+'</span><span style="width:44px"></span></div>';
   if(!x)return top+'<div class="card">Não encontrei este artigo.</div>';
   var editavel=EST.some(function(s){return s[0]===x.e});
-  if(UI.e===null||ART!==ref){UI.e=x.e;ART=ref;UI.apc=null;UI.apv=null}
+  if(UI.e===null||ART!==ref){UI.e=x.e;ART=ref;UI.apc=null;UI.apv=null;UI.aex=null}
   var vend=x.v>0||/^(entregue|por enviar)$/i.test(x.e), dias=(x.rc||x.d)?Math.round((S.hoje-parse(x.rc||x.d))/864e5):null, ce=corEstado(x.e);
-  var precoV=LP[ref]!=null?LP[ref]:(x.v>0?x.v:(x.pv||temPreco(x)||''));
+  var precoV=x.v>0?x.v:(x.pv||temPreco(x)||'');
   var pago=x.c-(x.pc||0);
   var aging=(!vend&&dias!==null)?'<div style="display:flex;flex-direction:column;gap:8px"><div class="hdr"><span style="font-size:14px;font-weight:600">'+dias+(x.rc?' dias desde que chegou':' dias desde a compra')+'</span><span style="font-size:12px;font-weight:600;color:'+(dias>21?'#F87171':dias>=14?'#FB923C':'#3DDC84')+'">'+(dias>21?'rever já':dias>=14?'atenção':'tudo bem')+'</span></div>'+
     '<div role="img" aria-label="'+dias+' dias" style="position:relative;display:flex;gap:3px;height:8px"><div style="flex:14;border-radius:99px;background:rgba(61,220,132,.35)"></div><div style="flex:7;border-radius:99px;background:rgba(251,146,60,.45)"></div><div style="flex:9;border-radius:99px;background:rgba(248,113,113,.45)"></div><div style="position:absolute;left:'+Math.min(100,dias/30*100)+'%;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#F4FFF8"></div></div>'+
@@ -519,20 +519,26 @@ function artigo(S,ref){
     '<div class="tile"><span style="font-size:12px" class="muted">Pagaste</span><span class="sora" style="font-weight:700;font-size:20px;min-height:44px;display:flex;align-items:center">'+eur(pago)+'</span></div>'+
     '<div class="tile"><label for="pc" style="font-size:12px" class="muted">Peças</label><div style="display:flex;align-items:center;gap:6px"><input id="pc" class="inp" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(UI.apc!=null?UI.apc:(x.pc?String(x.pc).replace('.',','):''))+'" oninput="updArt()"'+(vend?' disabled':'')+'><span class="muted">€</span></div></div>'+
     '<div class="tile"><label for="pv" style="font-size:12px" class="muted">'+(x.v>0?'Vendeste por':'Vais vender por')+'</label><div style="display:flex;align-items:center;gap:6px"><input id="pv" class="inp" type="text" inputmode="decimal" autocomplete="off" value="'+esc(UI.apv!=null?UI.apv:String(precoV).replace('.',','))+'" oninput="updArt()"'+(x.v>0?' disabled':'')+'><span class="muted">€</span></div></div>'+
-    '<div class="tile" style="background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.3)"><span style="font-size:12px;color:#7CF0B0">'+(x.v>0&&!/^(entregue|por enviar)$/i.test(x.e)?'Lucro':'Lucro previsto')+'</span><span id="al" class="sora" style="font-weight:800;font-size:22px;color:#3DDC84"></span></div></div></div>'+
+    '<div class="tile" style="background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.3)"><span style="font-size:12px;color:#7CF0B0">'+(x.v>0&&!/^(entregue|por enviar)$/i.test(x.e)?'Lucro':'Lucro previsto')+'</span><span id="al" class="sora" style="font-weight:800;font-size:22px;color:#3DDC84"></span></div>'+exTile(x)+'</div></div>'+
   (editavel?'<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="hdr"><span class="h2">Estado</span><span style="font-size:12px" class="muted">toca para mudar</span></div>'+estHtml+'</div>':
     '<div class="note">'+ico(I.warn,'#7E8B86',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(vend?'Este artigo já foi vendido: o estado muda sozinho com os emails do Vinted.':'Este artigo ainda vem a caminho: o estado muda sozinho com os emails do Vinted.')+'</span></div>')+
   (!vend&&dias>21&&editavel&&x.e!=='À venda'?'<div class="note">'+ico(I.warn,'#FBBF24',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+dias+' dias e ainda não está à venda. Se as peças ainda não chegaram, decide esta semana: arranjar ou vender como está.</span></div>':'')+
   (!vend||x.v===0?'<button type="button" id="gd" onclick="guardarArt()" class="btn" style="border:0;background:#3DDC84;color:#06210F;font-family:Inter,sans-serif;width:100%">Guardar</button><span id="gm" role="status" style="text-align:center;font-size:13px;font-weight:600;color:#7CF0B0;min-height:18px"></span>':'');
 }
+function exTile(x){var ent=/^(entregue|por enviar)$/i.test(x.e);if((x.v>0&&!ent)||!(ent||x.ex>0))return '';
+  return '<div class="tile" style="grid-column:1/-1"><label for="ex" style="font-size:12px" class="muted">Extra por MB WAY <span style="font-size:11px;color:#7E8B86">· fora da Vinted, soma à venda quando fechar</span></label><div style="display:flex;align-items:center;gap:6px"><input id="ex" class="inp" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(UI.aex!=null?UI.aex:(x.ex?String(x.ex).replace('.',','):''))+'" oninput="updArt()"><span class="muted">€</span></div></div>'}
 function updArt(){var x=(DATA.itens||[]).filter(function(i){return i.r===ART})[0],el=document.getElementById('al');if(!x||!el)return;
   var pc=document.getElementById('pc'),pv=document.getElementById('pv'),pcs=num(pc&&pc.value)||0,v=num(pv&&pv.value);if(pc&&!pc.disabled)UI.apc=pc.value;if(pv&&!pv.disabled)UI.apv=pv.value;
   if(x.v>0&&!/^(entregue|por enviar)$/i.test(x.e)){el.textContent=(x.l<0?'':'+')+eur(x.l);return}
-  if(v==null){el.textContent='—';return}var l=v-(x.c-(x.pc||0))-pcs;el.textContent=(l<0?'':'+')+eur(l)}
+  if(v==null){el.textContent='—';return}var exi=document.getElementById('ex'),exs=exi?(num(exi.value)||0):0;if(exi)UI.aex=exi.value;var l=v+exs-(x.c-(x.pc||0))-pcs;el.textContent=(l<0?'':'+')+eur(l)}
 function guardarArt(){var x=(DATA.itens||[]).filter(function(i){return i.r===ART})[0];if(!x)return;
   var b=document.getElementById('gd'),m=document.getElementById('gm'),pc=document.getElementById('pc'),pv=document.getElementById('pv');
-  var v=num(pv&&pv.value);if(v!=null&&!(x.v>0)){LP[x.r]=v;try{localStorage.setItem('precos',JSON.stringify(LP))}catch(e){}}
+  var v=num(pv&&pv.value),ent=/^(entregue|por enviar)$/i.test(x.e),gen=PRECOS[String(x.p).toLowerCase().replace(/\s+/g,' ').trim()];
+  var mandaPP=v!=null&&v>0&&v<=5000&&!(x.v>0)&&!ent&&Math.abs(v-(x.pp||0))>0.004&&!(!(x.pp>0)&&LP[x.r]==null&&gen!=null&&Math.abs(v-gen)<0.005);
+  if(v!=null&&!(x.v>0)){LP[x.r]=v;try{localStorage.setItem('precos',JSON.stringify(LP))}catch(e){}}
   var q='&f=set&ref='+encodeURIComponent(x.r),mud=false;
+  if(mandaPP){q+='&pp='+v;mud=true}
+  var exi=document.getElementById('ex');if(exi&&!exi.disabled){var xs=exi.value.trim(),xn=xs===''?0:num(xs);if(xn!=null&&xn>=0&&xn<=2000&&Math.abs(xn-(+x.ex||0))>0.004){q+='&ex='+(xn>0?xn:'');mud=true}}
   if(UI.e&&UI.e!==x.e&&EST.some(function(s){return s[0]===UI.e})){q+='&e='+encodeURIComponent(UI.e);mud=true}
   var p=pc&&!pc.disabled?num(pc.value):null;if(p!=null&&Math.abs(p-(x.pc||0))>0.004){q+='&pc='+p;mud=true}
   if(!mud){m.textContent='Guardado';return}
@@ -637,7 +643,7 @@ function avLimpar(){var lim=iso(add(new Date(),-7)),L=(DATA.avisos||[]).filter(f
 function cap1(s){return s.charAt(0).toUpperCase()+s.slice(1)}
 function mesDados(m){var it=(DATA.itens||[]).filter(function(x){return x.m===m}),ent=function(x){return /^(entregue|por enviar)$/i.test(x.e)};
   var F=it.filter(function(x){return x.v>0&&!ent(x)}),A=it.filter(ent),P=it.filter(function(x){return !(x.v>0)&&!ent(x)});
-  var lf=F.reduce(function(s,x){return s+x.l},0),la=A.reduce(function(s,x){return s+((x.v>0?x.v:(x.pv||0))-x.c)},0),lp=P.length?potencial(P):0;
+  var lf=F.reduce(function(s,x){return s+x.l},0),la=A.reduce(function(s,x){return s+((vVal(x))-x.c)},0),lp=P.length?potencial(P):0;
   return {m:m,nome:cap1(MESES[Number(m.slice(5,7))-1]),n:it.length,F:F,A:A,P:P,lf:lf,la:la,lp:lp,prev:lf+la+lp,aberto:A.length+P.length>0}}
 function mesesAbertos(S){var atual=S.hoje.getFullYear()+'-'+pad(S.hoje.getMonth()+1),ms={};
   (DATA.itens||[]).forEach(function(x){if(x.m&&x.m<atual)ms[x.m]=1});
@@ -656,7 +662,7 @@ function mesesAbertos(S){var atual=S.hoje.getFullYear()+'-'+pad(S.hoje.getMonth(
   var ant=L[0];if(ant&&!ant.aberto&&ant.m===iso(add(new Date(S.hoje.getFullYear(),S.hoje.getMonth(),1),-1)).slice(0,7))
     out+='<a href="#mes/'+ant.m+'" class="card" style="border-radius:18px;padding:12px 16px;display:flex;gap:10px;align-items:center;opacity:.7">'+ico(I.check,'#3DDC84',18,2.4)+'<span style="font-size:13px">'+ant.nome+' fechado · <b>'+eur(ant.lf,0)+'</b> de lucro</span></a>';
   return out}
-function mesLinha(x,tipo){var ce=corEstado(x.e),val=tipo==='A'?(x.v>0?x.v:(x.pv||0))-x.c:null;
+function mesLinha(x,tipo){var ce=corEstado(x.e),val=tipo==='A'?(vVal(x))-x.c:null;
   return '<a href="#a/'+encodeURIComponent(x.r)+'" style="border-radius:16px;padding:12px 14px;background:#111615;border:1px solid #1E2826;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;font-weight:600">'+esc(x.p)+' <span class="muted" style="font-weight:500;font-size:12px">'+esc(x.r)+'</span></span><span style="font-size:12px;color:'+ce[2]+'">'+esc(x.e)+'</span></span><span class="sora" style="font-weight:700;font-size:14px;white-space:nowrap">'+(val!==null?(val<0?'':'+')+eur(val,0):eur(x.c,0))+'</span></a>'}
 function mesPage(S,m){if(!/^\d{4}-\d{2}$/.test(m))return inicio(S);var o=mesDados(m);
   return '<div class="top"><a href="#" class="back" aria-label="Voltar ao início">'+ico(I.back,'#EEF2F0',20,2.2)+'</a><span class="sora" style="font-weight:700;font-size:18px">'+o.nome+'</span>'+
@@ -677,14 +683,14 @@ function diasDesde(s){var d=new Date(s);return !s||isNaN(d)?null:Math.max(0,Math
 function chBanner(){var L=chItens(),lev=0,reg=0,cam=0;L.forEach(function(o){if(o.x.e==='Por levantar')lev++;else if(o.x.e==='Recebido')reg++;else cam++});
   var rr=recAtivas().filter(function(r){return !r.ref||!L.some(function(o){return o.x.r===r.ref&&o.x.e==='Por levantar'})}).length;
   if(!L.length&&!rr)return '';
-  var forte=lev+reg+rr>0,partes=[];if(lev+rr)partes.push((lev+rr)+' para levantar');if(reg)partes.push(reg+' para registar');if(cam)partes.push(cam+' a caminho');
+  var atr=L.filter(atrasada).length,forte=lev+reg+rr+atr>0,partes=[];if(lev+rr)partes.push((lev+rr)+' para levantar');if(reg)partes.push(reg+' para registar');if(atr)partes.push('<b style="color:#FCA5A5">'+atr+' atrasada'+(atr>1?'s':'')+'</b>');if(cam-atr>0)partes.push((cam-atr)+' a caminho');
   return '<a href="#chegadas" style="border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:12px;'+(forte?'background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.4)':'background:#111615;border:1px solid #1E2826')+'">'+
     '<div style="width:40px;height:40px;border-radius:12px;background:rgba(96,165,250,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0">'+ico(I.box,'#93C5FD',20)+'</div>'+
     '<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:700">Chegadas</span><span style="font-size:13px;color:#C9D3CF">'+partes.join(' · ')+'</span></div><span class="muted" style="font-size:18px">›</span></a>'}
 function recAtivas(){var IT={};(DATA.itens||[]).forEach(function(x){IT[x.r]=x});
   return (DATA.recolhas||[]).filter(function(r){if(r.feito)return false;var x=r.ref&&IT[r.ref],e=x?x.e:(r.est||'');
     if(r.ref&&e&&!/^(enviado|por levantar|à espera do envio)$/i.test(e))return false;
-    if(r.prazo){var p=new Date(r.prazo);if(!isNaN(p)&&p.getTime()<Date.now()-864e5)return false}else if(diasDesde(r.d)===null||diasDesde(r.d)>3)return false;
+    if(r.prazo){var p=new Date(r.prazo);if(!isNaN(p)&&p.getTime()<Date.now()-864e5)return false}else if(diasDesde(r.d)===null||diasDesde(r.d)>7)return false;
     return true}).sort(function(a,b){return a.d<b.d?1:-1})}
 function pinDe(ref){var r=recAtivas().filter(function(q){return q.ref===ref})[0];return r&&r.cod?r.cod:''}
 function recFeito(enc,b){if(b){b.disabled=true;b.textContent='…'}(DATA.recolhas||[]).forEach(function(r){if((r.enc||r.cod)===enc)r.feito=1});
@@ -706,7 +712,8 @@ function chegadas(S){var L=chItens(),reg=L.filter(function(o){return o.x.e==='Re
     var tit=x?esc(x.p)+' · <b style="color:#FBBF24">'+esc(x.r)+'</b>':'<span style="color:#FCD34D">REF por confirmar</span>';
     var cand=!x&&EV.length?'<span class="muted" style="font-size:11px">Pode ser: '+EV.slice(0,8).join(' · ')+'</span>':'';
     return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;'+(i?'border-top:1px solid #1A2321':'')+'"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;font-weight:600">'+tit+'</span><span style="font-size:12px;color:#C9D3CF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📍 '+esc(r.loja||'Loja por saber')+ate+'</span><span class="muted" style="font-size:11px">'+esc(r.transp||'InPost')+' '+esc(r.enc||'')+(r.de?' · de '+esc(r.de):'')+' · '+(dd===0?'hoje':dd===1?'ontem':'há '+dd+' dias')+'</span>'+cand+'</span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0"><span class="sora" style="font-weight:800;font-size:20px;letter-spacing:2px;white-space:nowrap">'+esc(r.cod||'—')+'</span><button type="button" onclick="recFeito(\''+esc(r.enc||r.cod)+'\',this)" style="min-height:30px;padding:0 10px;border-radius:9px;background:transparent;border:1px solid #2A3532;color:#9BA8A3;font:600 12px Inter,sans-serif;cursor:pointer">Já levantei</button></span></div>'}).join('')+'</div>'}
-  if(cam.length)h+='<span class="lbl" style="margin-top:4px">A CAMINHO</span><div class="card" style="display:flex;flex-direction:column;padding:4px 16px">'+cam.map(function(o){var dd=diasDesde(o.m.compraEm||o.x.d);return chLinha(o,o.x.e==='Enviado'?'enviado':'por enviar'+(dd!==null?' · '+dd+' d':''))}).join('').replace('border-top:1px solid #1A2321','border-top:0')+'</div>';
+  var atr=cam.filter(atrasada);if(atr.length)h+='<div class="note" style="border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.06)">'+ico(I.warn,'#FCA5A5',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF"><b style="color:#FCA5A5">'+(atr.length>1?atr.length+' encomendas estão':'1 encomenda está')+' há 12 ou mais dias sem chegar</b> ('+atr.map(function(o){return o.x.r.replace('REF ','')}).join(', ')+'). Abre a compra na Vinted e pede ajuda ao apoio (Tenho um problema) para não perderes o dinheiro.</span></div>';
+  if(cam.length)h+='<span class="lbl" style="margin-top:4px">A CAMINHO</span><div class="card" style="display:flex;flex-direction:column;padding:4px 16px">'+cam.slice().sort(function(a,b){return (atrasada(b)?1:0)-(atrasada(a)?1:0)}).map(function(o){var dd=diasDesde(o.m.compraEm||o.x.d);return chLinha(o,atrasada(o)?'<b style="color:#FCA5A5">⚠ há '+dd+' d</b>':(o.x.e==='Enviado'?'enviado':'por enviar')+(dd!==null?' · '+dd+' d':''))}).join('').replace('border-top:1px solid #1A2321','border-top:0')+'</div>';
   if(!L.length)h+='<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">'+ico(I.check,'#3DDC84',30,2.2)+'<span style="font-size:15px;font-weight:600">Nada a caminho</span></div>';
   return h}
 function chTog(ref,k,v){var c=CH[ref]=CH[ref]||{};c[k]=c[k]===v?'':v;show(true)}
@@ -790,16 +797,19 @@ window.addEventListener('hashchange',function(){show()});
 var app=document.getElementById('app');
 try{var c0=JSON.parse(localStorage.getItem('d'));if(c0&&c0.itens){DATA=c0;show()}}catch(e){}
 if(!DATA) app.innerHTML='<div class="wrap"><footer style="padding:60px 0">A carregar…</footer></div>';
+function syncLP(){try{if(sessionStorage.getItem('lpSync'))return;sessionStorage.setItem('lpSync','1')}catch(e){}
+  var fila=(DATA.itens||[]).filter(function(x){return LP[x.r]!=null&&LP[x.r]>0&&LP[x.r]<=5000&&!(x.v>0)&&!/^(entregue|por enviar|vendido|reembolsado)$/i.test(x.e)&&!(x.pp>0)}).slice(0,15);
+  (function prox(){var x=fila.shift();if(!x)return;fetch(API+'?k='+encodeURIComponent(K)+'&f=set&ref='+encodeURIComponent(x.r)+'&pp='+LP[x.r]).then(function(){prox()}).catch(function(){})})()}
 function load(){
   if(!K){app.innerHTML='<div class="wrap"><footer style="padding:60px 0">Falta o código de acesso no link.</footer></div>';return}
   fetch(API+'?f=json&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(d){
     if(d.erro){app.innerHTML='<div class="wrap"><footer style="padding:60px 0">Sem acesso. Confirma o link.</footer></div>';return}
     try{localStorage.setItem('d',JSON.stringify(d))}catch(e){}
-    DATA=d; if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return; var y=window.scrollY; show(true); window.scrollTo(0,y);
+    DATA=d; setTimeout(syncLP,4000); if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return; var y=window.scrollY; show(true); window.scrollTo(0,y);
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-11-17a';
+var VERSAO='2026-12-14a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
