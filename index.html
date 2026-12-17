@@ -334,7 +334,7 @@ function titulo(t,sub){return '<div style="display:flex;flex-direction:column;ga
 // ---------- COMPRAR ----------
 var CUR=null;
 function comprar(S){
-  var todos=grupos(), G=todos.filter(function(g){return g.n>=3}).sort(function(p,q){return q.n-p.n}).slice(0,6);
+  var todos=grupos(), G=todos.filter(function(g){return g.n>=2&&!/\(/.test(g.nome)}).sort(function(p,q){return q.n-p.n}).slice(0,12); // 17/12: mais modelos, sem o XR → 17 Pro
   var out='<div class="glow" style="top:-150px;right:-110px;background:radial-gradient(closest-side,rgba(251,191,36,.16),rgba(251,191,36,0) 70%)"></div>'+titulo('Comprar','Antes de fazeres uma oferta');
   if(!G.length)return out+'<div class="card">Ainda não há vendas suficientes para calcular.</div>';
   var sel=G.filter(function(g){return g.k===UI.m})[0]||G[0];UI.m=sel.k;CUR=sel;
@@ -809,7 +809,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-14a';
+var VERSAO='2026-12-17a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
