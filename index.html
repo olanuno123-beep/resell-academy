@@ -178,7 +178,7 @@ function inicio(S){
       '<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="#1A2321" stroke-width="12"></circle>'+(f2>0?'<circle cx="140" cy="140" r="'+R2+'" fill="none" stroke="url(#gC)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C2*f2)+' '+C2+'" transform="rotate(-90 140 140)"></circle>':'')+'</svg>'+
       '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="lbl" style="font-size:11px;letter-spacing:1px">PREVISÃO '+MESES[S.hoje.getMonth()].toUpperCase()+'</span>'+
       '<span class="sora" style="font-weight:800;font-size:54px;letter-spacing:-2px;color:#F4FFF8">'+eur(PV,0).replace(/\s€$/,'')+'<span style="font-size:30px;color:#3DDC84"> €</span></span>'+
-      '<span style="font-size:12px;line-height:1.35;text-align:center;max-width:150px" class="muted">'+eur(S.prev.feito,0)+' já feito<br>'+(pct!==null?pct+'% de '+pmn:'primeiro mês')+'</span></div></div>'+
+      '<span style="font-size:12px;line-height:1.35;text-align:center;max-width:150px" class="muted">'+eur(S.prev.feito,0)+' já feito<br>'+(S.prev.receber>0?'<span style="color:#D8B4FE">+'+eur(S.prev.receber,0)+' a caminho</span><br>':'')+(pct!==null?pct+'% de '+pmn:'primeiro mês')+'</span></div></div>'+
     '<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#3DDC84"></span><span style="font-size:13px;color:#C9D3CF">Previsão vs '+pmn.slice(0,3)+'.</span></div>'+
     '<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:99px;background:#FBBF24"></span><span style="font-size:13px;color:#C9D3CF">Compras '+S.wk+'/'+alvo(S.wk)+'</span></div></div>'+(S.wk>=META?'<span style="font-size:13px;font-weight:600;color:#FBBF24;text-align:center">Meta de '+META+' cumprida · próximo desafio: '+alvo(S.wk)+' compras</span>':'<span style="font-size:13px;color:#9BA8A3;text-align:center">Faltam '+(META-S.wk)+' para a meta de '+META+'</span>')+'</div>'+
   chBanner()+mesesAbertos(S)+
@@ -809,7 +809,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-17a';
+var VERSAO='2026-12-19a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
