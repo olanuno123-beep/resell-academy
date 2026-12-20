@@ -560,7 +560,7 @@ var AVMSG='';
 function sino(){var n=(DATA.avisos||[]).length;
   return '<a href="#avisos" aria-label="Avisos'+(n?': '+n+' por ver':'')+'" style="position:relative;width:40px;height:40px;border-radius:12px;background:#111615;border:1px solid #1E2826;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+ico(I.bell,'#EEF2F0',20,2)+
   (n?'<span style="position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#F97316;color:#1A0B02;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #07090A">'+(n>99?'99+':n)+'</span>':'')+'</a>'}
-function avData(d){if(!d)return '';var h=iso(new Date()),o=iso(add(new Date(),-1));if(d===h)return 'hoje';if(d===o)return 'ontem';
+function avData(d){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return '';var h=iso(new Date()),o=iso(add(new Date(),-1));if(d===h)return 'hoje';if(d===o)return 'ontem';
   return Number(d.slice(8,10))+' '+MESES[Number(d.slice(5,7))-1].slice(0,3)}
 function avRef(r){return '<a href="#a/'+encodeURIComponent(r)+'" style="text-decoration:underline;text-underline-offset:3px">'+esc(r)+'</a>'}
 function avTipo(a){var t=a.t,m;
@@ -598,7 +598,7 @@ function avCard(a){var T=avTipo(a),B='';
     '<span style="font-size:14px;line-height:1.45;color:#C9D3CF">'+T.tx+'</span>'+B+'</div>'}
 function avFeito(a){var T=avTipo(a);
   return '<div style="border-radius:16px;padding:12px 14px;background:#0C1110;border:1px solid #1A2321;display:flex;gap:10px;align-items:center">'+ico(I.check,'#3DDC84',18,2.4)+
-    '<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:13px;font-weight:600">'+T.tt.replace(/<[^>]+>/g,'')+'</span><span style="font-size:12px" class="muted">'+(/^outro/.test(a.x)?'Marcado como errado':'Resolvido')+' · '+avData(String(a.x).slice(-16,-6))+'</span></span></div>'}
+    '<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:13px;font-weight:600">'+T.tt.replace(/<[^>]+>/g,'')+'</span><span style="font-size:12px" class="muted">'+(/^outro/.test(a.x)?'Marcado como errado':'Resolvido')+(function(q){return q?' · '+q:''})(avData((String(a.x).match(/\d{4}-\d\d-\d\d/)||[''])[0]))+'</span></span></div>'}
 function avisos(S){var A=DATA.avisos||[],R=DATA.resolvidos||[],lim=iso(add(S.hoje,-7)),velhos=A.filter(function(a){return a.d&&a.d<lim}).length;
   return '<div class="top"><a href="#" class="back" aria-label="Voltar ao início">'+ico(I.back,'#EEF2F0',20,2.2)+'</a><span class="sora" style="font-weight:700;font-size:18px">Avisos</span>'+
     (A.length?'<span class="chip" style="background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.4);color:#FDBA74">'+A.length+' por ver</span>':'<span style="width:44px"></span>')+'</div>'+
@@ -809,7 +809,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-19a';
+var VERSAO='2026-12-20a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
