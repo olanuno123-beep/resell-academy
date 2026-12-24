@@ -72,11 +72,11 @@ var META_L=500; // 03/12: meta semanal de lucro (lucro potencial por semana de c
 function potL(x,lm){if(FORA_PREV[x.r])return 0;if(/^reembolsado$/i.test(x.e))return x.l;var ent=/^(entregue|por enviar)$/i.test(x.e);if(ent){var vv=vVal(x);if(vv>0)return vv-x.c}if(x.v>0)return x.l;return precoEst(x,lm)-x.c}
 function alvo(wk){for(var i=0;i<DEGRAUS.length;i++)if(wk<DEGRAUS[i])return DEGRAUS[i];return Math.ceil((wk+1)/5)*5}
 // Preços de venda estimados por modelo (para a previsão). Modelos sem preço: custo + lucro médio do mês.
-var PRECOS={'iphone 11':97,'iphone xr':85,'macbook pro 2019':300,'iphone 11 pro':120,'mac mini':90,'iphone 12':117.5,'iphone 12 pro':80,'iphone 13':177.5,'iphone 14 pro':300,'iphone 14 pro max':300}; // 24/11: 13 (175-180), 14 Pro e 14 Pro Max (300)
+var PRECOS={'iphone 11':97,'iphone xr':85,'macbook pro 2019':300,'iphone 11 pro':120,'mac mini':90,'iphone 12':117.5,'iphone 12 pro':170,'iphone 13':177.5,'iphone 14 pro':300,'iphone 14 pro max':300}; // 24/11: 13 (175-180), 14 Pro e 14 Pro Max (300)
 var PRECO_REF={'REF 825':100,'REF 843':200,'REF 848':200,'REF 882':210,'REF 926':225,'REF 955':150,'REF 964':255,'REF 967':320,'REF 977':300,'REF 978':300,'REF 989':250}; // 24/11: 926 traseira partida, 220-230
 // 12/11: fora do lucro potencial (provavelmente não chega: Vinted Go + vendedor sem avaliações)
 var FORA_PREV={'REF 882':1,'REF 827':1,'REF 848':1};var SEM_ATRASO={'REF 882':1,'REF 827':1,'REF 848':1,'REF 889':1};function vVal(x){var b=x.v>0?x.v:(x.pv||0);return b>0?b+(+x.ex||0):0}function atrasada(o){if(o.x.e!=='Enviado'||SEM_ATRASO[o.x.r])return false;var dd=diasDesde(o.m.compraEm||o.x.d);return dd!==null&&dd>=12} // 13/11: 827 e 848 provavelmente vão ser reembolsados
-function temPreco(x){var k=String(x.p).toLowerCase().replace(/\s+/g,' ').trim();if(x.pp>0)return x.pp;if(typeof LP!=='undefined'&&LP[x.r]!=null)return LP[x.r];return PRECO_REF[x.r]!=null?PRECO_REF[x.r]:(PRECOS[k]!=null?PRECOS[k]:null)}
+function temPreco(x){var k=String(x.p).toLowerCase().replace(/\s+/g,' ').trim();if(x.pp>0)return x.pp;if(typeof LP!=='undefined'&&LP[x.r]!=null)return LP[x.r];return PRECO_REF[x.r]!=null?PRECO_REF[x.r]:(x.pe>0?x.pe:(PRECOS[k]!=null?PRECOS[k]:null))} // 24/12: x.pe = preço habitual do modelo, no separador Modelos da folha
 function precoEst(x,lm){var p=temPreco(x);return p!=null?p:x.c+lm}
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 var SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -288,7 +288,7 @@ function nivel(S){
     '<span style="font-size:14px;color:#FBBF24;font-weight:600;text-align:center">'+(nx?'Faltam '+eur(nx.min-L,0)+' de lucro potencial para '+nx.n:'És uma lenda este mês')+'</span></div>'+
   '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+tiers+'</div>'+
   '<p style="font-size:11px;color:#5E6B66;text-align:center;margin-top:-4px">O nível é o lucro potencial do mês (feito + previsto) e recomeça todos os meses.</p>'+
-  (rowsF?'<div class="hdr" style="margin-top:4px"><span class="h2">Meses</span><span style="font-size:12px" class="muted">lucro feito desde outubro</span></div><div style="display:flex;flex-direction:column;gap:8px">'+rowsF+'</div>':'')+
+  (rowsF?'<div class="hdr" style="margin-top:4px"><span class="h2">Meses</span><span style="font-size:12px" class="muted">lucro feito desde outubro'+(S.hoje.getFullYear()>2026?' de 2026':'')+'</span></div><div style="display:flex;flex-direction:column;gap:8px">'+rowsF+'</div>':'')+
   '<div class="hdr" style="margin-top:4px"><span class="h2">Conquistas</span><span style="font-size:12px" class="muted">'+nOn+' de '+A.length+'</span></div>'+
   '<div class="g2">'+cards+'</div>';
 }
@@ -296,7 +296,7 @@ function nivel(S){
 var DATA=null;
 // ===== Resell Academy v3: Comprar, Números, Ano, Semana, Ficha do artigo, separadores =====
 var LP={};try{LP=JSON.parse(localStorage.getItem('precos'))||{}}catch(e){}
-var UI={m:null,a:1,o:'',meta:1000,e:null};
+var UI={m:null,a:1,o:'',meta:1000,e:null,ano:null};
 try{UI.meta=Number(localStorage.getItem('meta'))||1000}catch(e){}
 var ALVOS=[30,40,50];
 I.tag='<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle>';
@@ -372,8 +372,9 @@ function updOf(){var el=document.getElementById('ofr');if(!el||!CUR)return;var o
     '<span style="padding:8px 12px;border-radius:999px;background:rgba('+t[1]+',.12);border:1px solid rgba('+t[1]+',.45);color:'+t[2]+';font-size:13px;font-weight:600">'+t[0]+'</span></div>'}
 
 // ---------- NÚMEROS: MODELOS ----------
+function anosDe(L){var o={};L.forEach(function(x){if(x.m)o[x.m.slice(0,4)]=1});return Object.keys(o).sort()}
 function numeros(S){
-  var G=grupos(),its=(DATA.itens||[]).filter(vendido),tot=soma(its,function(x){return x.l});
+  var G=grupos(),its=(DATA.itens||[]).filter(vendido),tot=soma(its,function(x){return x.l}),dosAnos=anosDe(its).join(' e ')||S.hoje.getFullYear();
   var main=G.filter(function(g){return g.n>=3}),out=G.filter(function(g){return g.n<3});
   var cores=['#3DDC84','#60A5FA','#FBBF24'],top=main.slice(0,3),resto=tot-soma(top,function(g){return g.tot});
   var bar='',leg='';
@@ -393,7 +394,7 @@ function numeros(S){
   dw.forEach(function(v,i){db+='<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:11px;'+(i===di?'font-weight:600;color:#7CF0B0':'color:#9BA8A3')+'">'+v+'</span><div style="width:100%;height:'+Math.max(4,v/dmx*64)+'px;border-radius:8px;background:'+(i===di?'#3DDC84':'#2C3833')+'"></div></div>';dl+='<span>'+DN[i]+'</span>'});
   return '<div class="glow" style="top:-160px;left:-90px;background:radial-gradient(closest-side,rgba(96,165,250,.18),rgba(96,165,250,0) 70%)"></div>'+
   '<div style="display:flex;flex-direction:column;gap:12px">'+titulo('Números')+seg2('numeros','Modelos','Ano')+'</div>'+
-  '<div class="hero"><span class="lbl">DE ONDE VEM O LUCRO</span><span class="big">'+eur(tot)+'</span><span style="font-size:13px" class="muted">Lucro de '+S.hoje.getFullYear()+' · '+its.length+' vendas</span>'+
+  '<div class="hero"><span class="lbl">DE ONDE VEM O LUCRO</span><span class="big">'+eur(tot)+'</span><span style="font-size:13px" class="muted">Lucro de '+dosAnos+' · '+its.length+' vendas</span>'+
     '<div role="img" aria-label="Lucro por modelo" style="display:flex;gap:3px;height:12px;margin-top:12px">'+bar+'</div><div class="g2" style="gap:8px 12px;margin-top:8px">'+leg+'</div></div>'+
   '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="h2">Lucro por modelo</span><div style="display:flex;flex-direction:column"><div class="r3" style="border:0;padding:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.8px;color:#7E8B86"><span>MODELO · VENDAS</span><span style="text-align:right">POR VENDA</span><span style="text-align:right">RETORNO</span></div>'+rows+'</div>'+
     '<span style="font-size:12px;line-height:1.5" class="muted">Retorno = lucro ÷ o que pagaste, peças incluídas.'+(fracos?' '+fracos+(fracos===1?' venda ficou':' vendas ficaram')+' abaixo de 20 € de lucro.':'')+'</span></div>'+
@@ -407,32 +408,38 @@ function numeros(S){
 // ---------- NÚMEROS: ANO ----------
 function setMeta(v){UI.meta=v;try{localStorage.setItem('meta',v)}catch(e){}show(true)}
 function ano(S){
-  var its=(DATA.itens||[]).filter(vendido),tot=soma(its,function(x){return x.l}),fat=soma(its,function(x){return x.v}),nV=its.length;
-  var Y=S.hoje.getFullYear(),cm=S.hoje.getMonth(),L=[];
+  // 24/12: um ano de cada vez (lucro pelo ano da compra, como na folha; Finanças pelo ano da venda)
+  var Yn=S.hoje.getFullYear(),AN=anosDe(DATA.itens||[]);if(AN.indexOf(String(Yn))<0)AN.push(String(Yn));
+  var Y=AN.indexOf(String(UI.ano))>=0?Number(UI.ano):Yn,agora=Y===Yn,todos=(DATA.itens||[]).filter(vendido);
+  var its=todos.filter(function(x){return x.m.slice(0,4)===String(Y)}),tot=soma(its,function(x){return x.l}),fat=soma(its,function(x){return x.v}),nV=its.length;
+  var vY=todos.filter(function(x){return String(x.ve||x.m).slice(0,4)===String(Y)}),nD=vY.length,fD=soma(vY,function(x){return x.v});
+  var cm=agora?S.hoje.getMonth():11,nc=agora?Math.max(cm+1,6):12,L=[];
   for(var i=0;i<=cm;i++){var k=Y+'-'+pad(i+1);L.push(soma(its.filter(function(x){return x.m===k}),function(x){return x.l}))}
-  var prev=S.prev.total,meta=UI.meta,mx=Math.max.apply(null,L.concat([prev,meta]))*1.08,H=160,cols='',labs='',acima=[];
-  L.forEach(function(v,i){var last=i===cm,h=Math.max(4,v/mx*H);
+  var prev=agora?S.prev.total:0,meta=UI.meta,mx=Math.max.apply(null,L.concat([prev,meta]))*1.08,H=160,cols='',labs='',acima=[];
+  L.forEach(function(v,i){var last=agora&&i===cm,h=Math.max(4,v/mx*H);
     if(!last&&v>=meta)acima.push(MESES[i]);
     if(last){var hp=Math.max(h,prev/mx*H);cols+='<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:10px;font-weight:700;color:#7CF0B0;white-space:nowrap">~'+eur(prev,0).replace(/\s€$/,'')+'</span><div style="width:100%;display:flex;flex-direction:column">'+(hp>h?'<div style="height:'+(hp-h)+'px;border:1.5px dashed rgba(61,220,132,.75);border-bottom:0;border-radius:6px 6px 0 0"></div>':'')+'<div style="height:'+h+'px;border-radius:'+(hp>h?'0 0 6px 6px':'6px')+';background:#3DDC84"></div></div></div>'}
     else cols+='<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:10px;font-weight:600;color:'+(v>=meta?'#FCD34D':'#9BA8A3')+';white-space:nowrap">'+eur(v,0).replace(/\s€$/,'')+'</span><div style="width:100%;height:'+h+'px;border-radius:6px;background:'+(v>=meta?'linear-gradient(180deg,#FCD34D,#D97706)':'#2C3833')+'"></div></div>';
     labs+='<span'+(last?' style="font-weight:700;color:#7CF0B0"':'')+'>'+MESES[i].charAt(0).toUpperCase()+'</span>'});
+  for(var j=cm+1;j<nc;j++){cols+='<span></span>';labs+='<span style="color:#4B5A55">'+MESES[j].charAt(0).toUpperCase()+'</span>'}
+  var pAno=AN.length>1?'<div role="group" aria-label="Ano" style="display:grid;grid-template-columns:repeat('+AN.length+',minmax(0,1fr));gap:8px">'+AN.map(function(a){var on=a===String(Y);return '<button type="button" class="pill'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="UI.ano=\''+a+'\';show(true)">'+a+'</button>'}).join('')+'</div>':'';
   var ly=meta/mx*H;
   var mt=acima.length===0?'Com '+eur(meta,0)+' por mês, ainda nenhum mês fechado lá chegou.':acima.length===1?'Com '+eur(meta,0)+' por mês, só '+acima[0]+' passou a meta.':'Com '+eur(meta,0)+' por mês, passaste a meta em '+acima.length+' meses: '+acima.join(', ')+'.';
   var chips=[500,1000,1500,2000].map(function(v){var on=v===meta;return '<button type="button" class="pill gold'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="setMeta('+v+')">'+eur(v,0)+'</button>'}).join('');
-  var dac=nV>=30||fat>=2000, rec=Math.floor(tot/1000)*50, falta=1000-(tot%1000);
+  var dac=nD>=30||fD>=2000, rec=Math.floor(tot/1000)*50, falta=1000-(tot%1000);
   return '<div class="glow" style="top:-140px;left:-60px;background:radial-gradient(closest-side,rgba(61,220,132,.2),rgba(61,220,132,0) 70%)"></div>'+
-  '<div style="display:flex;flex-direction:column;gap:12px">'+titulo('Números')+seg2('ano','Modelos','Ano')+'</div>'+
+  '<div style="display:flex;flex-direction:column;gap:12px">'+titulo('Números')+seg2('ano','Modelos','Ano')+pAno+'</div>'+
   '<div class="hero"><span class="lbl">LUCRO EM '+Y+'</span><span class="big">'+eur(tot)+'</span><span style="font-size:13px;color:#C9D3CF">'+nV+' vendas · '+eur(fat,0)+' faturados</span><span style="font-size:13px" class="muted">Média de '+eur(tot/(cm+1),0)+' por mês · por mês de compra</span>'+
-    '<div role="img" aria-label="Lucro por mês" style="position:relative;height:'+(H+36)+'px;margin-top:16px;display:grid;grid-template-columns:repeat('+(cm+1)+',minmax(0,1fr));gap:6px;align-items:end">'+
+    '<div role="img" aria-label="Lucro por mês" style="position:relative;height:'+(H+36)+'px;margin-top:16px;display:grid;grid-template-columns:repeat('+nc+',minmax(0,1fr));gap:6px;align-items:end">'+
       '<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:'+ly+'px;border-top:1.5px dashed rgba(251,191,36,.6);pointer-events:none"></div><span aria-hidden="true" style="position:absolute;left:41%;bottom:'+(ly+4)+'px;font-size:11px;font-weight:600;color:#FBBF24;white-space:nowrap">meta '+eur(meta,0)+'</span>'+cols+'</div>'+
-    '<div aria-hidden="true" style="display:grid;grid-template-columns:repeat('+(cm+1)+',minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:#7E8B86">'+labs+'</div>'+
+    '<div aria-hidden="true" style="display:grid;grid-template-columns:repeat('+nc+',minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:#7E8B86">'+labs+'</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#C9D3CF"><span style="width:10px;height:10px;border-radius:3px;background:#FBBF24"></span>meta cumprida</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#C9D3CF"><span style="width:10px;height:10px;border-radius:3px;background:#3DDC84"></span>este mês, já feito</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#C9D3CF"><span style="width:10px;height:10px;border-radius:3px;border:1.5px dashed #3DDC84"></span>previsão</span></div></div>'+
   '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="hdr"><span class="h2">Meta mensal</span><span style="font-size:12px" class="muted">escolhes tu</span></div><div role="group" aria-label="Meta mensal" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+chips+'</div>'+
-    '<span style="font-size:13px;line-height:1.5;color:#C9D3CF">'+mt+' '+MESES[cm].charAt(0).toUpperCase()+MESES[cm].slice(1)+' vai a caminho de ~'+eur(prev,0)+' se venderes o que compraste.</span></div>'+
+    '<span style="font-size:13px;line-height:1.5;color:#C9D3CF">'+mt+(agora?' '+MESES[cm].charAt(0).toUpperCase()+MESES[cm].slice(1)+' vai a caminho de ~'+eur(prev,0)+' se venderes o que compraste.':'')+'</span></div>'+
   '<div class="card" style="display:flex;flex-direction:column;gap:14px;border-color:rgba(251,146,60,.35)"><div style="display:flex;align-items:center;gap:12px"><div style="width:44px;height:44px;border-radius:14px;background:rgba(251,146,60,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0">'+ico(I.doc,'#FB923C',22)+'</div><div style="display:flex;flex-direction:column;gap:2px"><span class="h2">Finanças · DAC7</span><span style="font-size:12px" class="muted">Vendas em plataformas comunicadas às Finanças</span></div></div>'+
-    '<div style="display:flex;flex-direction:column;gap:6px"><div class="hdr"><span style="font-size:13px;color:#C9D3CF">Vendas em '+Y+'</span><span style="font-size:13px;font-weight:600">'+nV+' <span style="font-weight:400" class="muted">· limite 30</span></span></div><div style="height:8px;border-radius:99px;background:#1A2321"><div style="width:'+Math.min(100,nV/30*100)+'%;height:8px;border-radius:99px;background:#FB923C"></div></div></div>'+
-    '<div style="display:flex;flex-direction:column;gap:6px"><div class="hdr"><span style="font-size:13px;color:#C9D3CF">Faturação em '+Y+'</span><span style="font-size:13px;font-weight:600">'+eur(fat,0)+' <span style="font-weight:400" class="muted">· limite 2 000 €</span></span></div><div style="height:8px;border-radius:99px;background:#1A2321"><div style="width:'+Math.min(100,fat/2000*100)+'%;height:8px;border-radius:99px;background:#FB923C"></div></div></div>'+
-    '<span style="font-size:14px;line-height:1.5">'+(dac?'Passaste os limites: o Vinted vai comunicar as tuas vendas de '+Y+' às Finanças no início de '+(Y+1)+'.':'Ainda estás abaixo dos dois limites.')+'</span>'+
+    '<div style="display:flex;flex-direction:column;gap:6px"><div class="hdr"><span style="font-size:13px;color:#C9D3CF">Vendas em '+Y+'</span><span style="font-size:13px;font-weight:600">'+nD+' <span style="font-weight:400" class="muted">· limite 30</span></span></div><div style="height:8px;border-radius:99px;background:#1A2321"><div style="width:'+Math.min(100,nD/30*100)+'%;height:8px;border-radius:99px;background:#FB923C"></div></div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:6px"><div class="hdr"><span style="font-size:13px;color:#C9D3CF">Faturação em '+Y+'</span><span style="font-size:13px;font-weight:600">'+eur(fD,0)+' <span style="font-weight:400" class="muted">· limite 2 000 €</span></span></div><div style="height:8px;border-radius:99px;background:#1A2321"><div style="width:'+Math.min(100,fD/2000*100)+'%;height:8px;border-radius:99px;background:#FB923C"></div></div></div>'+
+    '<span style="font-size:14px;line-height:1.5">'+(dac?'Passaste os limites: a Vinted vai comunicar as tuas vendas de '+Y+' às Finanças no início de '+(Y+1)+'.':'Ainda estás abaixo dos dois limites.')+'</span>'+
     '<span style="font-size:13px;line-height:1.5" class="muted">Comprar para revender costuma contar como atividade. Confirma com um contabilista o que tens de declarar.</span>'+
     '<button type="button" onclick="exportCSV()" class="btn" style="min-height:48px;border:1px solid rgba(61,220,132,.45);background:rgba(61,220,132,.08);color:#7CF0B0;font-size:14px;font-family:Inter,sans-serif">'+ico(I.down,'#7CF0B0',18,2.2)+'Exportar para o contabilista (CSV)</button>'+
     '<span style="font-size:11px;color:#7E8B86">Informação, não é aconselhamento fiscal.</span></div>'+
@@ -533,7 +540,7 @@ function updArt(){var x=(DATA.itens||[]).filter(function(i){return i.r===ART})[0
   if(v==null){el.textContent='—';return}var exi=document.getElementById('ex'),exs=exi?(num(exi.value)||0):0;if(exi)UI.aex=exi.value;var l=v+exs-(x.c-(x.pc||0))-pcs;el.textContent=(l<0?'':'+')+eur(l)}
 function guardarArt(){var x=(DATA.itens||[]).filter(function(i){return i.r===ART})[0];if(!x)return;
   var b=document.getElementById('gd'),m=document.getElementById('gm'),pc=document.getElementById('pc'),pv=document.getElementById('pv');
-  var v=num(pv&&pv.value),ent=/^(entregue|por enviar)$/i.test(x.e),gen=PRECOS[String(x.p).toLowerCase().replace(/\s+/g,' ').trim()];
+  var v=num(pv&&pv.value),ent=/^(entregue|por enviar)$/i.test(x.e),gen=x.pe>0?x.pe:PRECOS[String(x.p).toLowerCase().replace(/\s+/g,' ').trim()];
   var mandaPP=v!=null&&v>0&&v<=5000&&!(x.v>0)&&!ent&&Math.abs(v-(x.pp||0))>0.004&&!(!(x.pp>0)&&LP[x.r]==null&&gen!=null&&Math.abs(v-gen)<0.005);
   if(v!=null&&!(x.v>0)){LP[x.r]=v;try{localStorage.setItem('precos',JSON.stringify(LP))}catch(e){}}
   var q='&f=set&ref='+encodeURIComponent(x.r),mud=false;
@@ -644,7 +651,7 @@ function cap1(s){return s.charAt(0).toUpperCase()+s.slice(1)}
 function mesDados(m){var it=(DATA.itens||[]).filter(function(x){return x.m===m}),ent=function(x){return /^(entregue|por enviar)$/i.test(x.e)};
   var F=it.filter(function(x){return x.v>0&&!ent(x)}),A=it.filter(ent),P=it.filter(function(x){return !(x.v>0)&&!ent(x)});
   var lf=F.reduce(function(s,x){return s+x.l},0),la=A.reduce(function(s,x){return s+((vVal(x))-x.c)},0),lp=P.length?potencial(P):0;
-  return {m:m,nome:cap1(MESES[Number(m.slice(5,7))-1]),n:it.length,F:F,A:A,P:P,lf:lf,la:la,lp:lp,prev:lf+la+lp,aberto:A.length+P.length>0}}
+  return {m:m,nome:cap1(MESES[Number(m.slice(5,7))-1])+(m.slice(0,4)!==String(DATA.agora).slice(0,4)?' '+m.slice(0,4):''),n:it.length,F:F,A:A,P:P,lf:lf,la:la,lp:lp,prev:lf+la+lp,aberto:A.length+P.length>0}}
 function mesesAbertos(S){var atual=S.hoje.getFullYear()+'-'+pad(S.hoje.getMonth()+1),ms={};
   (DATA.itens||[]).forEach(function(x){if(x.m&&x.m<atual)ms[x.m]=1});
   var L=Object.keys(ms).sort().reverse().map(mesDados),abertos=L.filter(function(o){return o.aberto}),out='';
@@ -802,14 +809,14 @@ function syncLP(){try{if(sessionStorage.getItem('lpSync'))return;sessionStorage.
   (function prox(){var x=fila.shift();if(!x)return;fetch(API+'?k='+encodeURIComponent(K)+'&f=set&ref='+encodeURIComponent(x.r)+'&pp='+LP[x.r]).then(function(){prox()}).catch(function(){})})()}
 function load(){
   if(!K){app.innerHTML='<div class="wrap"><footer style="padding:60px 0">Falta o código de acesso no link.</footer></div>';return}
-  fetch(API+'?f=json&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(d){
+  fetch(API+'?f=json&v=2&k='+encodeURIComponent(K)).then(function(r){return r.json()}).then(function(d){
     if(d.erro){app.innerHTML='<div class="wrap"><footer style="padding:60px 0">Sem acesso. Confirma o link.</footer></div>';return}
     try{localStorage.setItem('d',JSON.stringify(d))}catch(e){}
     DATA=d; setTimeout(syncLP,4000); if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return; var y=window.scrollY; show(true); window.scrollTo(0,y);
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-20a';
+var VERSAO='2026-12-24a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
