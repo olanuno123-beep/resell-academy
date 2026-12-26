@@ -323,7 +323,7 @@ function grupos(){
   var hb={};(DATA.modelos||[]).forEach(function(m){hb[chave(m.n)]=m.p}); // 26/12: preço habitual da folha (separador Modelos)
   var g={};(DATA.itens||[]).forEach(function(x){if(!vendido(x))return;var k=chave(x.p);if(!g[k])g[k]={nome:String(x.p).trim(),a:[]};g[k].a.push(x)});
   return Object.keys(g).map(function(k){var a=g[k].a,n=a.length,vs=a.map(function(x){return x.v}).sort(function(p,q){return p-q}),custo=soma(a,function(x){return x.c}),tot=soma(a,function(x){return x.l});
-    return {k:k,nome:g[k].nome,hab:hb[k]||0,a:a,n:n,venda:soma(a,function(x){return x.v})/n,med:n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2,pecas:soma(a,function(x){return x.pc||0})/n,
+    return {k:k,nome:g[k].nome,hab:hb[k]||0,a:a,n:n,venda:soma(a,function(x){return x.v})/n,med:n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2,pecas:Math.max(0,soma(a,function(x){return x.pc||0})/n),
       pct:Math.round(a.filter(function(x){return (x.pc||0)>0}).length/n*100),preco:soma(a,function(x){return x.c-(x.pc||0)})/n,lucro:tot/n,tot:tot,roi:custo>0?tot/custo:0}})
   .sort(function(p,q){return q.tot-p.tot});
 }
@@ -501,7 +501,7 @@ function marcaFoco(w,i,v){var c={};try{c=JSON.parse(localStorage.getItem('foco-'
 
 // ---------- FICHA DO ARTIGO ----------
 var ART=null;
-var EST=[['Recebido','Em casa','#FCD34D','251,191,36'],['À espera de peças','Peças encomendadas ou a encomendar','#FDBA74','251,146,60'],['À venda','Anunciado no Vinted','#7CF0B0','61,220,132']];
+var EST=[['Recebido','Em casa','#FCD34D','251,191,36'],['À espera de peças','Peças encomendadas ou a encomendar','#FDBA74','251,146,60'],['À venda','Anunciado na Vinted','#7CF0B0','61,220,132']];
 function corEstado(e){e=String(e).toLowerCase();if(/pe[çc]as/.test(e))return EST[1];if(/venda/.test(e)&&!/vendido/.test(e))return EST[2];if(/recebido/.test(e))return EST[0];
   if(/entregue|por enviar|vendido/.test(e))return [null,null,'#D8B4FE','192,132,252'];return [null,null,'#93C5FD','96,165,250']}
 function artigo(S,ref){
@@ -531,7 +531,7 @@ function artigo(S,ref){
     '<div class="tile"><label for="pv" style="font-size:12px" class="muted">'+(x.v>0?'Vendeste por':'Vais vender por')+'</label><div style="display:flex;align-items:center;gap:6px"><input id="pv" class="inp" type="text" inputmode="decimal" autocomplete="off" value="'+esc(UI.apv!=null?UI.apv:String(precoV).replace('.',','))+'" oninput="updArt()"'+(x.v>0?' disabled':'')+'><span class="muted">€</span></div></div>'+
     '<div class="tile" style="background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.3)"><span style="font-size:12px;color:#7CF0B0">'+(x.v>0&&!/^(entregue|por enviar)$/i.test(x.e)?'Lucro':'Lucro previsto')+'</span><span id="al" class="sora" style="font-weight:800;font-size:22px;color:#3DDC84"></span></div>'+exTile(x)+'</div></div>'+
   (editavel?'<div class="card" style="display:flex;flex-direction:column;gap:4px"><div class="hdr"><span class="h2">Estado</span><span style="font-size:12px" class="muted">toca para mudar</span></div>'+estHtml+'</div>':
-    '<div class="note">'+ico(I.warn,'#7E8B86',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(vend?'Este artigo já foi vendido: o estado muda sozinho com os emails do Vinted.':'Este artigo ainda vem a caminho: o estado muda sozinho com os emails do Vinted.')+'</span></div>')+
+    '<div class="note">'+ico(I.warn,'#7E8B86',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(vend?'Este artigo já foi vendido: o estado muda sozinho com os emails da Vinted.':'Este artigo ainda vem a caminho: o estado muda sozinho com os emails da Vinted.')+'</span></div>')+
   (!vend&&dias>21&&editavel&&x.e!=='À venda'?'<div class="note">'+ico(I.warn,'#FBBF24',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+dias+' dias e ainda não está à venda. Se as peças ainda não chegaram, decide esta semana: arranjar ou vender como está.</span></div>':'')+
   (!vend||x.v===0?'<button type="button" id="gd" onclick="guardarArt()" class="btn" style="border:0;background:#3DDC84;color:#06210F;font-family:Inter,sans-serif;width:100%">Guardar</button><span id="gm" role="status" style="text-align:center;font-size:13px;font-weight:600;color:#7CF0B0;min-height:18px"></span>':'');
 }
@@ -575,7 +575,7 @@ function avData(d){if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return '';var h=iso(new D
 function avRef(r){return '<a href="#a/'+encodeURIComponent(r)+'" style="text-decoration:underline;text-underline-offset:3px">'+esc(r)+'</a>'}
 function avTipo(a){var t=a.t,m;
   if(/devolu/i.test(t+' '+a.s))return {tt:'Pedido de devolução',c:'#FCA5A5',b:'rgba(248,113,113,.4)',bg:'rgba(248,113,113,.06)',
-    tx:'Email: “'+esc(a.s)+'”. Vê no Vinted qual é o artigo e trata da devolução.',bt:[['tratei','Já tratei',1]]};
+    tx:'Email: “'+esc(a.s)+'”. Vê na Vinted qual é o artigo e trata da devolução.',bt:[['tratei','Já tratei',1]]};
   if((m=t.match(/Vendeste (REF \d+) a (\S+) com Verifica/))){var x=(DATA.itens||[]).filter(function(i){return i.r===m[1]})[0],pr=x&&(x.v>0?x.v:x.pv);
     return {tt:'Falta o preço: '+avRef(m[1]),c:'#FCD34D',b:'rgba(251,191,36,.4)',bg:'rgba(251,191,36,.05)',
       tx:'Vendeste a '+esc(m[2])+' com verificação eletrónica e o email não traz o preço.'+(pr>0?' Já está registado: <b>'+eur(pr)+'</b>.':''),
@@ -590,7 +590,7 @@ function avTipo(a){var t=a.t,m;
     return {tt:'Confirma: preço em '+esc(m[3]),c:'#93C5FD',b:'rgba(96,165,250,.4)',bg:'rgba(96,165,250,.05)',
       tx:'Venda concluída de “'+esc(m[1])+'” e havia '+m[2]+' iguais.',bt:[['ok','Está certo',1],['outro','Era outro',0]]};
   if((m=t.match(/^Qual\? "(.+?)" → (.+?): (.+?)(?: \[conv:[^\]]+\])?$/))){var ops=m[3].split(', ').map(function(o){var q=o.match(/^(REF \d+) \((.*)\)$/);return q?[q[1],q[2]]:null}).filter(Boolean);
-    return {tt:'Qual é? → '+esc(m[2]),c:'#FCD34D',b:'rgba(251,191,36,.4)',bg:'rgba(251,191,36,.05)',tx:'Chegou um email de “'+esc(m[1])+'”, mas há '+ops.length+' compras iguais. Vê na conversa do Vinted quem é o vendedor e escolhe a certa:',escolha:ops}}
+    return {tt:'Qual é? → '+esc(m[2]),c:'#FCD34D',b:'rgba(251,191,36,.4)',bg:'rgba(251,191,36,.05)',tx:'Chegou um email de “'+esc(m[1])+'”, mas há '+ops.length+' compras iguais. Vê na conversa da Vinted quem é o vendedor e escolhe a certa:',escolha:ops}}
   if(/reembolso parcial/i.test(t)&&/passou para/.test(t))
     return {tt:'Reembolso parcial',c:'#C4B5FD',b:'rgba(167,139,250,.35)',bg:'rgba(167,139,250,.05)',tx:esc(t).replace(/(REF \d+)/,function(r){return avRef(r)}),bt:[['ok','Ok',1]]};
   if(/^Enviaste "(.+?)" — venda não encontrada/.test(t))
@@ -612,7 +612,7 @@ function avFeito(a){var T=avTipo(a);
 function avisos(S){var A=DATA.avisos||[],R=DATA.resolvidos||[],lim=iso(add(S.hoje,-7)),velhos=A.filter(function(a){return a.d&&a.d<lim}).length;
   return '<div class="top"><a href="#" class="back" aria-label="Voltar ao início">'+ico(I.back,'#EEF2F0',20,2.2)+'</a><span class="sora" style="font-weight:700;font-size:18px">Avisos</span>'+
     (A.length?'<span class="chip" style="background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.4);color:#FDBA74">'+A.length+' por ver</span>':'<span style="width:44px"></span>')+'</div>'+
-  '<span style="font-size:13px;line-height:1.45" class="muted">O que o script não conseguiu decidir sozinho, a partir dos emails do Vinted.</span>'+
+  '<span style="font-size:13px;line-height:1.45" class="muted">O que o script não conseguiu decidir sozinho, a partir dos emails da Vinted.</span>'+
   (AVMSG?'<div class="note" role="status">'+ico(I.warn,'#FBBF24',18)+'<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+AVMSG+'</span></div>':'')+
   (A.length?A.map(avCard).join(''):'<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">'+ico(I.check,'#3DDC84',30,2.2)+'<span style="font-size:15px;font-weight:600">Está tudo em dia</span><span style="font-size:13px" class="muted">Não há avisos por ver.</span></div>')+
   (velhos>2?'<button type="button" id="avl" onclick="avLimpar()" class="btn" style="background:transparent;border:1px solid #2A3532;color:#C9D3CF;font-family:Inter,sans-serif">Arquivar os '+velhos+' com mais de 7 dias</button>':'')+
@@ -741,8 +741,8 @@ function chegou(S,ref){var o=chItens().filter(function(q){return q.x.r===ref})[0
     [['ic','Liga e sem iCloud',[['ok','OK',0],['nao','Não',1]]],['ec','Ecrã',[['ok','OK',0],['partido','Partido',1]]],['fa','Face ID / Touch ID',[['ok','OK',0],['nao','Não',1]]]].map(function(r){
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1A2321;font-size:14px"><span>'+r[1]+'</span><span style="display:flex;gap:6px">'+r[2].map(function(p){return chPill(ref,r[0],p[0],p[1],p[2])}).join('')+'</span></div>'}).join('')+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #1A2321;font-size:14px"><label for="chb">Bateria</label><span style="display:flex;align-items:center;gap:6px"><input id="chb" inputmode="numeric" maxlength="3" value="'+esc(c.bat||'')+'" oninput="(CH[\''+ref+'\']=CH[\''+ref+'\']||{}).bat=this.value" placeholder="—" style="width:64px;min-height:36px;border-radius:10px;border:1px solid #2A3532;background:#0C1110;color:#EEF2F0;font:700 15px Inter,sans-serif;text-align:center"><span class="muted">%</span></span></div></div>';
-  if(c.ic==='nao')h+='<div style="border-radius:20px;padding:16px;background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.45);display:flex;flex-direction:column;gap:8px"><span style="font-weight:700;color:#FCA5A5">iCloud bloqueado — não confirmes no Vinted</span><span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(m.prazo?'Tens até <b>'+dCurta(m.prazo)+'</b> para':'Tens cerca de 2 dias depois da entrega para')+' abrir "Tenho um problema" na conversa do Vinted e pedir reembolso. Se o prazo passar, o dinheiro vai para o vendedor.</span></div>'+
-    '<button type="button" onclick="chEnviar(\''+ref+'\',\'problema\',this)" class="btn" style="border:0;background:#F87171;color:#2A0909;font-family:Inter,sans-serif">Abri o problema no Vinted</button>'+
+  if(c.ic==='nao')h+='<div style="border-radius:20px;padding:16px;background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.45);display:flex;flex-direction:column;gap:8px"><span style="font-weight:700;color:#FCA5A5">iCloud bloqueado — não confirmes na Vinted</span><span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(m.prazo?'Tens até <b>'+dCurta(m.prazo)+'</b> para':'Tens cerca de 2 dias depois da entrega para')+' abrir "Tenho um problema" na conversa da Vinted e pedir reembolso. Se o prazo passar, o dinheiro vai para o vendedor.</span></div>'+
+    '<button type="button" onclick="chEnviar(\''+ref+'\',\'problema\',this)" class="btn" style="border:0;background:#F87171;color:#2A0909;font-family:Inter,sans-serif">Abri o problema na Vinted</button>'+
     '<button type="button" onclick="chEnviar(\''+ref+'\',\'pecas\',this)" class="btn" style="border:1px solid #2A3532;background:transparent;color:#EEF2F0;font-family:Inter,sans-serif">Fico com ele (peças)</button>';
   else h+='<button type="button" onclick="chEnviar(\''+ref+'\',\''+(pecas?'pecas':'feito')+'\',this)" class="btn" style="border:0;background:#3DDC84;color:#06210F;font-family:Inter,sans-serif">'+(pecas?'Feito · vai para À espera de peças':'Feito · REF escrita')+'</button>';
   if(x.e==='Por levantar'||x.e==='Recebido')h+='<button type="button" onclick="chEnviar(\''+ref+'\',\'naochegou\',this)" style="min-height:40px;border:0;background:transparent;color:#9BA8A3;font:600 13px Inter,sans-serif;cursor:pointer">Ainda não chegou</button>';
@@ -753,7 +753,7 @@ function chEnviar(ref,acao,btn){var c=CH[ref]||{},t=['ic:'+(c.ic||''),'ec:'+(c.e
     if(!d.ok)throw new Error(d.erro||'erro');
     var x=(DATA.itens||[]).filter(function(i){return i.r===ref})[0];
     if(acao==='naochegou'){if(x)x.e='Enviado';CHMSG=ref+' voltou a "Enviado".'}
-    else{if(DATA.meta)delete DATA.meta[ref];if(x)x.e=acao==='pecas'?'À espera de peças':'Recebido';CHMSG=ref+(acao==='pecas'?' registado e passou para À espera de peças.':acao==='problema'?' registado. Não te esqueças de abrir o problema no Vinted.':' registado.')}
+    else{if(DATA.meta)delete DATA.meta[ref];if(x)x.e=acao==='pecas'?'À espera de peças':'Recebido';CHMSG=ref+(acao==='pecas'?' registado e passou para À espera de peças.':acao==='problema'?' registado. Não te esqueças de abrir o problema na Vinted.':' registado.')}
     delete CH[ref];try{localStorage.setItem('d',JSON.stringify(DATA))}catch(e){}
     location.hash='#chegadas';load();
   }).catch(function(e){if(btn){btn.disabled=false;btn.textContent='Tentar outra vez'}if(m)m.textContent=e&&e.message&&e.message!=='Failed to fetch'?'Não deu: '+e.message:'Sem ligação. Tenta outra vez.'});
@@ -819,7 +819,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-26a';
+var VERSAO='2026-12-26b';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
