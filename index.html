@@ -68,7 +68,7 @@ try{if(K)localStorage.setItem('k',K);else K=localStorage.getItem('k')}catch(e){}
 var META=10; // meta da semana desde 2 nov 2026 (antes era 7)
 var DEGRAUS=[10,15,20,25,30];
 function metaDe(d){return iso(d)<'2026-11-02'?7:META} // semanas antigas continuam a contar com a meta de 7
-var META_L=500; // 03/12: meta semanal de lucro (lucro potencial por semana de compra)
+var META_L=750; // 03/12: meta semanal de lucro (lucro potencial por semana de compra)
 function potL(x,lm){if(FORA_PREV[x.r])return 0;if(/^reembolsado$/i.test(x.e))return x.l;var ent=/^(entregue|por enviar)$/i.test(x.e);if(ent){var vv=vVal(x);if(vv>0)return vv-x.c}if(x.v>0)return x.l;return precoEst(x,lm)-x.c}
 function alvo(wk){for(var i=0;i<DEGRAUS.length;i++)if(wk<DEGRAUS[i])return DEGRAUS[i];return Math.ceil((wk+1)/5)*5}
 // Preços de venda estimados por modelo (para a previsão). Modelos sem preço: custo + lucro médio do mês.
@@ -82,10 +82,11 @@ var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto
 var SEM=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 var NIVEIS=[
   {n:'Iniciante',min:0,g:'linear-gradient(145deg,#3A4542,#1A2321)',c:'#9BA8A3',glow:'rgba(155,168,163,.12)'},
-  {n:'Bronze',min:250,g:'linear-gradient(145deg,#FDBA74,#9A3412)',c:'#FDBA74',glow:'rgba(253,186,116,.18)'},
-  {n:'Prata',min:500,g:'linear-gradient(145deg,#F1F5F9 0%,#94A3B8 55%,#475569 100%)',c:'#CBD5E1',glow:'rgba(203,213,225,.18)'},
-  {n:'Ouro',min:1000,g:'linear-gradient(145deg,#FDE68A,#B45309)',c:'#FBBF24',glow:'rgba(251,191,36,.2)'},
-  {n:'Lenda',min:2000,g:'linear-gradient(145deg,#A7F3D0,#7C3AED)',c:'#C4B5FD',glow:'rgba(196,181,253,.2)'}
+  {n:'Bronze',min:500,g:'linear-gradient(145deg,#FDBA74,#9A3412)',c:'#FDBA74',glow:'rgba(253,186,116,.18)'},
+  {n:'Prata',min:1000,g:'linear-gradient(145deg,#F1F5F9 0%,#94A3B8 55%,#475569 100%)',c:'#CBD5E1',glow:'rgba(203,213,225,.18)'},
+  {n:'Ouro',min:2000,g:'linear-gradient(145deg,#FDE68A,#B45309)',c:'#FBBF24',glow:'rgba(251,191,36,.2)'},
+  {n:'Platina',min:3000,g:'linear-gradient(145deg,#CFFAFE,#0E7490)',c:'#67E8F9',glow:'rgba(103,232,249,.2)'},
+  {n:'Lenda',min:4000,g:'linear-gradient(145deg,#A7F3D0,#7C3AED)',c:'#C4B5FD',glow:'rgba(196,181,253,.2)'}
 ];
 function pad(n){return (n<10?'0':'')+n}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -286,7 +287,7 @@ function nivel(S){
     '<div style="width:100%;display:flex;flex-direction:column;gap:8px"><div style="height:10px;border-radius:99px;background:#1A2321"><div style="width:'+pr+'%;height:10px;border-radius:99px;background:linear-gradient(90deg,'+N.c+','+(nx?nx.c:N.c)+')"></div></div>'+
     '<div style="display:flex;justify-content:space-between;font-size:12px" class="muted"><span>'+eur(L,0)+' previstos em '+mes+'</span><span>'+(nx?nx.n+' aos '+eur(nx.min,0):'Nível máximo')+'</span></div></div>'+
     '<span style="font-size:14px;color:#FBBF24;font-weight:600;text-align:center">'+(nx?'Faltam '+eur(nx.min-L,0)+' de lucro potencial para '+nx.n:'És uma lenda este mês')+'</span></div>'+
-  '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+tiers+'</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">'+tiers+'</div>'+
   '<p style="font-size:11px;color:#5E6B66;text-align:center;margin-top:-4px">O nível é o lucro potencial do mês (feito + previsto) e recomeça todos os meses.</p>'+
   (rowsF?'<div class="hdr" style="margin-top:4px"><span class="h2">Meses</span><span style="font-size:12px" class="muted">lucro feito desde outubro'+(S.hoje.getFullYear()>2026?' de 2026':'')+'</span></div><div style="display:flex;flex-direction:column;gap:8px">'+rowsF+'</div>':'')+
   '<div class="hdr" style="margin-top:4px"><span class="h2">Conquistas</span><span style="font-size:12px" class="muted">'+nOn+' de '+A.length+'</span></div>'+
@@ -819,7 +820,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-26b';
+var VERSAO='2026-12-26c';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
