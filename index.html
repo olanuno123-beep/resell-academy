@@ -320,13 +320,15 @@ function lucroPrev(x,lm){if(FORA_PREV[x.r])return 0;var ent=/^(entregue|por envi
 function lmGeral(){var v=(DATA.itens||[]).filter(vendido);return v.length?soma(v,function(x){return x.l})/v.length:40}
 
 function grupos(){
+  var hb={};(DATA.modelos||[]).forEach(function(m){hb[chave(m.n)]=m.p}); // 26/12: preço habitual da folha (separador Modelos)
   var g={};(DATA.itens||[]).forEach(function(x){if(!vendido(x))return;var k=chave(x.p);if(!g[k])g[k]={nome:String(x.p).trim(),a:[]};g[k].a.push(x)});
   return Object.keys(g).map(function(k){var a=g[k].a,n=a.length,vs=a.map(function(x){return x.v}).sort(function(p,q){return p-q}),custo=soma(a,function(x){return x.c}),tot=soma(a,function(x){return x.l});
-    return {k:k,nome:g[k].nome,a:a,n:n,venda:soma(a,function(x){return x.v})/n,med:n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2,pecas:soma(a,function(x){return x.pc||0})/n,
+    return {k:k,nome:g[k].nome,hab:hb[k]||0,a:a,n:n,venda:soma(a,function(x){return x.v})/n,med:n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2,pecas:soma(a,function(x){return x.pc||0})/n,
       pct:Math.round(a.filter(function(x){return (x.pc||0)>0}).length/n*100),preco:soma(a,function(x){return x.c-(x.pc||0)})/n,lucro:tot/n,tot:tot,roi:custo>0?tot/custo:0}})
   .sort(function(p,q){return q.tot-p.tot});
 }
-function limite(G,alvo){return G.venda-G.pecas-alvo}
+function vende(G){return G.hab||G.venda}
+function limite(G,alvo){return vende(G)-G.pecas-alvo}
 function seg2(h,a,b){return '<nav aria-label="Secções" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:#111615;border:1px solid #1E2826">'+
   '<a href="#numeros" '+(h==='numeros'?'aria-current="page" ':'')+'class="sg'+(h==='numeros'?' on':'')+'">'+a+'</a><a href="#ano" '+(h==='ano'?'aria-current="page" ':'')+'class="sg'+(h==='ano'?' on':'')+'">'+b+'</a></nav>'}
 function titulo(t,sub){return '<div style="display:flex;flex-direction:column;gap:2px"><h1 class="sora" style="font-weight:700;font-size:26px;letter-spacing:-.5px">'+t+'</h1>'+(sub?'<span style="font-size:13px" class="muted">'+sub+'</span>':'')+'</div>'}
@@ -334,7 +336,8 @@ function titulo(t,sub){return '<div style="display:flex;flex-direction:column;ga
 // ---------- COMPRAR ----------
 var CUR=null;
 function comprar(S){
-  var todos=grupos(), G=todos.filter(function(g){return g.n>=2&&!/\(/.test(g.nome)}).sort(function(p,q){return q.n-p.n}).slice(0,12); // 17/12: mais modelos, sem o XR → 17 Pro
+  // 26/12: só os modelos com preço na folha de 2027, pela ordem da folha (do mais antigo para o mais novo)
+  var todos=grupos(), M=DATA.modelos, G=M&&M.length?M.map(function(m){var k=chave(m.n),g=todos.filter(function(x){return x.k===k})[0]||{k:k,hab:m.p,a:[],n:0,venda:0,med:0,pecas:0,pct:0,preco:0};g.nome=m.n;return g}):todos.filter(function(g){return g.n>=2&&!/\(/.test(g.nome)}).sort(function(p,q){return q.n-p.n}).slice(0,12); // 17/12: mais modelos, sem o XR → 17 Pro
   var out='<div class="glow" style="top:-150px;right:-110px;background:radial-gradient(closest-side,rgba(251,191,36,.16),rgba(251,191,36,0) 70%)"></div>'+titulo('Comprar','Antes de fazeres uma oferta');
   if(!G.length)return out+'<div class="card">Ainda não há vendas suficientes para calcular.</div>';
   var sel=G.filter(function(g){return g.k===UI.m})[0]||G[0];UI.m=sel.k;CUR=sel;
@@ -349,16 +352,16 @@ function comprar(S){
     B.forEach(function(b,i){if(!b.length)return;var m=soma(b,function(y){return y})/b.length,ok=m>=alvo;
       bands+='<div style="display:flex;flex-direction:column;gap:6px"><div class="hdr"><span style="font-size:14px;font-weight:600">'+labs[i]+' <span style="font-size:12px;font-weight:400" class="muted">· '+b.length+(b.length===1?' venda':' vendas')+'</span></span><span class="sora" style="font-weight:700;font-size:15px">+'+eur(m,0)+'</span></div>'+
         '<div style="height:10px;border-radius:99px;background:#1A2321"><div style="width:'+Math.max(3,m/mx*100)+'%;height:10px;border-radius:99px;background:'+(ok?'#3DDC84':'#FB923C')+'"></div></div></div>'});
-  }else bands='<span style="font-size:13px;line-height:1.45;color:#C9D3CF">Só tens '+sel.n+' vendas de '+esc(sel.nome)+': o limite usa a média delas, por isso usa-o com cuidado.</span>';
+  }else bands='<span style="font-size:13px;line-height:1.45;color:#C9D3CF">'+(sel.n?'Só tens '+sel.n+(sel.n===1?' venda':' vendas')+' de '+esc(sel.nome)+': a média das peças ainda é pouco certa.':'Ainda não vendeste nenhum '+esc(sel.nome)+': o limite usa só o preço da tua folha e não conta com peças.')+'</span>';
   // semana passada
   var mapa={};todos.forEach(function(g){mapa[g.k]=g});
   var m0=seg(S.hoje),I0=iso(add(m0,-7)),I1=iso(add(m0,-1)),tot=0,acima=0;
   (DATA.itens||[]).forEach(function(x){if(!x.d||x.d<I0||x.d>I1)return;var g=mapa[chave(x.p)];if(!g||g.n<3)return;tot++;if(x.c-(x.pc||0)>limite(g,alvo))acima++});
   return out+
   '<div role="group" aria-label="Modelo" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+chips+'</div>'+
-  '<div class="hero"><span class="lbl">VENDES EM MÉDIA POR</span><span class="big">'+eur(sel.venda)+'</span><span style="font-size:13px;color:#C9D3CF">'+esc(sel.nome)+' · '+sel.n+' vendas · mediana '+eur(sel.med)+'</span><span style="font-size:13px" class="muted">'+(sel.pct?'Precisou de peças em '+sel.pct+'% das vezes · média '+eur(sel.pecas):'Sem peças nas vendas que fizeste')+'</span></div>'+
+  '<div class="hero"><span class="lbl">'+(sel.hab?'PREÇO HABITUAL':'VENDES EM MÉDIA POR')+'</span><span class="big">'+eur(vende(sel))+'</span><span style="font-size:13px;color:#C9D3CF">'+esc(sel.nome)+' · '+(sel.n?sel.n+(sel.n===1?' venda':' vendas')+' · média '+eur(sel.venda):'ainda sem vendas')+'</span><span style="font-size:13px" class="muted">'+(sel.pct?'Precisou de peças em '+sel.pct+'% das vezes · média '+eur(sel.pecas):sel.n?'Sem peças nas vendas que fizeste':'Sem peças incluídas nas contas')+'</span></div>'+
   '<div class="card" style="display:flex;flex-direction:column;gap:14px"><span class="h2">Quanto queres ganhar?</span><div role="group" aria-label="Lucro que queres" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+al+'</div>'+
-    '<div style="border-radius:20px;padding:16px;background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.3);display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:600;color:#7CF0B0">Paga no máximo</span><span class="sora" style="font-weight:800;font-size:48px;letter-spacing:-1.5px;line-height:1.05;color:#3DDC84">'+eur(Math.max(0,max),0)+'</span><span style="font-size:12px" class="muted">'+eur(sel.venda)+' venda − '+eur(sel.pecas)+' peças − '+alvo+' € de lucro</span></div></div>'+
+    '<div style="border-radius:20px;padding:16px;background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.3);display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:600;color:#7CF0B0">Paga no máximo</span><span class="sora" style="font-weight:800;font-size:48px;letter-spacing:-1.5px;line-height:1.05;color:#3DDC84">'+eur(Math.max(0,max),0)+'</span><span style="font-size:12px" class="muted">'+eur(vende(sel))+' venda − '+eur(sel.pecas)+' peças − '+alvo+' € de lucro</span></div></div>'+
   '<div class="card" style="display:flex;flex-direction:column;gap:14px"><label for="of" class="h2">E se o vendedor pedir…</label>'+
     '<div style="display:flex;align-items:center;gap:8px;min-height:52px;border-radius:16px;background:#0C1110;border:1px solid #2A3532;padding:0 16px"><input id="of" type="text" inputmode="decimal" autocomplete="off" placeholder="Preço pedido" value="'+esc(UI.o)+'" oninput="UI.o=this.value;updOf()" style="flex:1;min-width:0;min-height:44px;background:transparent;border:0;color:#EEF2F0;font:700 22px Sora,sans-serif"><span class="sora muted" style="font-weight:700;font-size:20px">€</span></div>'+
     '<div id="ofr"></div></div>'+
@@ -367,7 +370,7 @@ function comprar(S){
 }
 function updOf(){var el=document.getElementById('ofr');if(!el||!CUR)return;var o=num(UI.o),alvo=ALVOS[UI.a];
   if(o==null||o<=0){el.innerHTML='<span style="font-size:13px" class="muted">Escreve o preço que o vendedor pede.</span>';return}
-  var l=CUR.venda-CUR.pecas-o,t=l>=alvo?['Dentro do teu alvo','61,220,132','#7CF0B0']:l>=20?['Abaixo do teu alvo','251,146,60','#FDBA74']:['Não compensa','248,113,113','#FCA5A5'];
+  var l=limite(CUR,0)-o,t=l>=alvo?['Dentro do teu alvo','61,220,132','#7CF0B0']:l>=20?['Abaixo do teu alvo','251,146,60','#FDBA74']:['Não compensa','248,113,113','#FCA5A5'];
   el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px" class="muted">Lucro esperado</span><span class="sora" style="font-weight:800;font-size:30px;letter-spacing:-1px">'+(l<0?'':'+')+eur(l,0)+'</span></div>'+
     '<span style="padding:8px 12px;border-radius:999px;background:rgba('+t[1]+',.12);border:1px solid rgba('+t[1]+',.45);color:'+t[2]+';font-size:13px;font-weight:600">'+t[0]+'</span></div>'}
 
@@ -816,7 +819,7 @@ function load(){
   }).catch(function(){});
 }
 // Atualiza a app sozinha quando há uma versão nova publicada
-var VERSAO='2026-12-24a';
+var VERSAO='2026-12-26a';
 function verVersao(){fetch('index.html?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var VERSAO='([^']+)'/);if(!m||m[1]===VERSAO)return;try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}var q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString()+location.hash)}).catch(function(){})}
 load();
 verVersao();
